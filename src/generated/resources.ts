@@ -28,6 +28,9 @@ import type {
 	CreationsGetParams,
 	CreationsListParams,
 	Credits,
+	DesignTemplate,
+	DesignTemplateInput,
+	DesignTemplatePatchInput,
 	Invitation,
 	InvitationInput,
 	ItemCaption,
@@ -56,7 +59,7 @@ export class SeriesItemsResource extends APIResource {
 	/**
 	 * Add a post to a series.
 	 *
-	 * Adds one slot on top of what the series plans, on autopilot as much as on a manual series; the scheduler never drops it. Give it at most one media source: `creationId` (a finished image, or a clip from the animate endpoint for a reel), `assetId` (a photo, or a kind `video` asset, which makes the slot a reel, or a story when `format` is `story`), `sourceUrl` (a public image or video URL, imported like `POST /v1/assets`), or `assetIds` (2 to 10 photo assets, in order, posted as a carousel of the operator's own slides). A supplied photo is cropped to the slot's shape, analyzed so the autopilot knows what it shows, captioned on an autopilot series, and the slot answers `ready`; a supplied video is rendered to the 9:16 spec with the series' overlay and a sound (`soundId`, or the series' first allowed sound) after the response, so the slot answers `generating` and turns `ready` on `GET /v1/series/{id}` once rendered (or `failed` with the reason). A story video runs up to 60 seconds and publishes without a caption or an Instagram sound. Without media the slot is planned around `idea` (or invents one); `generateNow` generates its images inline, one credit each; a reel slot generates a still, reviews it, then animates it. Omit `scheduledFor` for the series' next free posting hour. A not-yet-generated planned slot at the same time is taken over.
+	 * Adds one slot on top of what the series plans, on autopilot as much as on a manual series; the scheduler never drops it. Give it at most one media source: `creationId` (a finished image, or a clip from the animate endpoint for a reel), `assetId` (a photo, or a kind `video` asset, which makes the slot a reel, or a story when `format` is `story`), `sourceUrl` (a public image or video URL, imported like `POST /v1/assets`), `assetIds` (2 to 10 photo assets, in order, posted as a carousel of the operator's own slides), or `slides` (1 to 10 slides, each with a photo by `assetId` or `sourceUrl` and its type by template slot, drawn with `templateId` or the series' template; a slide the template draws as a panel needs no photo, and several slides post as a carousel). A supplied photo is cropped to the slot's shape, analyzed so the autopilot knows what it shows, captioned on an autopilot series, and the slot answers `ready`; a supplied video is rendered to the 9:16 spec with the series' overlay and a sound (`soundId`, or the series' first allowed sound) after the response, so the slot answers `generating` and turns `ready` on `GET /v1/series/{id}` once rendered (or `failed` with the reason). A story video runs up to 60 seconds and publishes without a caption or an Instagram sound. Without media the slot is planned around `idea` (or invents one); `generateNow` generates its images inline, one credit each; a reel slot generates a still, reviews it, then animates it. Omit `scheduledFor` for the series' next free posting hour. A not-yet-generated planned slot at the same time is taken over.
 	 */
 	create(seriesId: string, body: SeriesItemInput, options?: RequestOptions): APIPromise<SeriesItem> {
 		return this._client.request<SeriesItem>("post", `/v1/series/${encodeURIComponent(seriesId)}/items`, { body, options });
@@ -158,7 +161,7 @@ export class AssetsResource extends APIResource {
 	/**
 	 * Add an asset.
 	 *
-	 * Adds a file to the library. Send `sourceUrl` and it is fetched server-side from that public URL: an image (JPEG, PNG, or WebP, up to 10 MB), or with kind `video` an MP4 or MOV (up to 200 MB, 3 seconds to 15 minutes; a story takes up to 60 seconds) to post as a reel or a story, or with kind `audio` an MP3, M4A, or WAV (up to 20 MB) for the sound library. Alternatively, finish a presigned upload by sending the `key` and `url` returned by the upload endpoint; a video or audio file is probed for its length on confirm.
+	 * Adds a file to the library. Send `sourceUrl` and it is fetched server-side from that public URL: an image (JPEG, PNG, or WebP, up to 10 MB), or with kind `video` an MP4 or MOV (up to 200 MB, 3 seconds to 15 minutes; a story takes up to 60 seconds) to post as a reel or a story, or with kind `audio` an MP3, M4A, or WAV (up to 20 MB) for the sound library, or with kind `font` a TTF, OTF, or WOFF (up to 2 MB, not WOFF2) for design text. Alternatively, finish a presigned upload by sending the `key` and `url` returned by the upload endpoint; a video or audio file is probed for its length on confirm.
 	 */
 	create(body: AssetCreateInput, options?: RequestOptions): APIPromise<Asset> {
 		return this._client.request<Asset>("post", "/v1/assets", { body, options });
@@ -167,7 +170,7 @@ export class AssetsResource extends APIResource {
 	/**
 	 * Start a direct upload.
 	 *
-	 * Step 1 of a direct upload: returns a presigned `uploadUrl`. PUT the raw bytes there with the same Content-Type, then POST `/v1/assets` with the returned `key` and `url`. Images up to 10 MB; kind `video` takes MP4 or MOV up to 200 MB; kind `audio` takes MP3, M4A, or WAV up to 20 MB.
+	 * Step 1 of a direct upload: returns a presigned `uploadUrl`. PUT the raw bytes there with the same Content-Type, then POST `/v1/assets` with the returned `key` and `url`. Images up to 10 MB; kind `video` takes MP4 or MOV up to 200 MB; kind `audio` takes MP3, M4A, or WAV up to 20 MB; kind `font` takes TTF, OTF, or WOFF up to 2 MB.
 	 */
 	createUpload(body: AssetUploadInput, options?: RequestOptions): APIPromise<AssetUpload> {
 		return this._client.request<AssetUpload>("post", "/v1/assets/uploads", { body, options });
@@ -346,7 +349,7 @@ export class CreationsResource extends APIResource {
 	/**
 	 * Re-render the overlay.
 	 *
-	 * Swaps or removes a creation's overlay, re-rendered from the stored raw image. Free: no model call, no credits. Send `"overlay": null` to remove it.
+	 * Swaps or removes a creation's preset overlay or design, re-rendered from the stored raw image (or, for a clip, its raw video, which takes as long as the render). A design is layers placed by hand: text in any brand font with a shadow, box, or per-line highlight; images such as the logo; and shapes such as a fade behind the type. Positions and sizes are fractions of the canvas. A design wins over `overlay`. Free: no model call, no credits. Send `"overlay": null` without a design to remove both.
 	 */
 	rerenderOverlay(id: string, body: OverlayPatchInput, options?: RequestOptions): APIPromise<Creation> {
 		return this._client.request<Creation>("post", `/v1/creations/${encodeURIComponent(id)}/overlay`, { body, options });
@@ -361,6 +364,53 @@ export class CreditsResource extends APIResource {
 	 */
 	get(options?: RequestOptions): APIPromise<Credits> {
 		return this._client.request<Credits>("get", "/v1/credits", { options });
+	}
+}
+
+export class DesignTemplatesResource extends APIResource {
+	/**
+	 * List design templates.
+	 *
+	 * The built-in templates every brand has (ids start with `builtin:`), then the brand's own, newest first. A template is a design, or for a carousel three: the cover, the beat every middle slide repeats, and the end slide. Text layers name slots that a series' brief or `slides[].text` fills.
+	 */
+	list(options?: RequestOptions): PagePromise<DesignTemplate> {
+		return this._client.getPage<DesignTemplate>("/v1/design-templates", undefined, options);
+	}
+
+	/**
+	 * Create a design template.
+	 *
+	 * Saves a design for the brand to reuse. A carousel template needs `design` (the cover), `beatDesign`, and `endDesign`. Give text layers a `slot` so a series or a slide can fill them; a beat's `number` slot is filled with its position. A design with a `background` draws a panel slide with no photo. To start from a built-in, read it and save a copy.
+	 */
+	create(body: DesignTemplateInput, options?: RequestOptions): APIPromise<DesignTemplate> {
+		return this._client.request<DesignTemplate>("post", "/v1/design-templates", { body, options });
+	}
+
+	/**
+	 * Retrieve a design template.
+	 *
+	 * One template by id, built-in or the brand's own.
+	 */
+	get(id: string, options?: RequestOptions): APIPromise<DesignTemplate> {
+		return this._client.request<DesignTemplate>("get", `/v1/design-templates/${encodeURIComponent(id)}`, { options });
+	}
+
+	/**
+	 * Update a design template.
+	 *
+	 * Partial update of one of the brand's templates: fields you omit keep their stored value. Built-ins can't change. Slots already drawn keep their own copy of the design.
+	 */
+	update(id: string, body: DesignTemplatePatchInput, options?: RequestOptions): APIPromise<DesignTemplate> {
+		return this._client.request<DesignTemplate>("patch", `/v1/design-templates/${encodeURIComponent(id)}`, { body, options });
+	}
+
+	/**
+	 * Delete a design template.
+	 *
+	 * Removes one of the brand's templates. Series that use it fall back to their overlay; posts already drawn with it keep their design.
+	 */
+	delete(id: string, options?: RequestOptions): APIPromise<void> {
+		return this._client.request<void>("delete", `/v1/design-templates/${encodeURIComponent(id)}`, { options });
 	}
 }
 

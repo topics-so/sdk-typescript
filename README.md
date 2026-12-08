@@ -385,6 +385,16 @@ Every method below links to its full reference, with parameters, responses, and 
 | `update(id, body)` | [Update a cast member](https://topics.so/docs/api#update-cast-member) |
 | `delete(id)` | [Delete a cast member](https://topics.so/docs/api#delete-cast-member) |
 
+### `topics.designTemplates`
+
+| Method | What it does |
+| --- | --- |
+| `list()` | [List design templates](https://topics.so/docs/api#list-design-templates) |
+| `create(body)` | [Create a design template](https://topics.so/docs/api#create-design-template) |
+| `get(id)` | [Retrieve a design template](https://topics.so/docs/api#get-design-template) |
+| `update(id, body)` | [Update a design template](https://topics.so/docs/api#update-design-template) |
+| `delete(id)` | [Delete a design template](https://topics.so/docs/api#delete-design-template) |
+
 ### `topics.creations`
 
 | Method | What it does |

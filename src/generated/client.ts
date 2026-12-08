@@ -8,6 +8,7 @@ import {
 	CastMembersResource,
 	CreationsResource,
 	CreditsResource,
+	DesignTemplatesResource,
 	InvitationsResource,
 	MembersResource,
 	PostsResource,
@@ -24,6 +25,7 @@ export class GeneratedClient extends CoreClient {
 	readonly castMembers: CastMembersResource = new CastMembersResource(this);
 	readonly creations: CreationsResource = new CreationsResource(this);
 	readonly credits: CreditsResource = new CreditsResource(this);
+	readonly designTemplates: DesignTemplatesResource = new DesignTemplatesResource(this);
 	readonly invitations: InvitationsResource = new InvitationsResource(this);
 	readonly members: MembersResource = new MembersResource(this);
 	readonly posts: PostsResource = new PostsResource(this);

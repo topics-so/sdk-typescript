@@ -123,7 +123,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Add an asset
-		 * @description Adds a file to the library. Send `sourceUrl` and it is fetched server-side from that public URL: an image (JPEG, PNG, or WebP, up to 10 MB), or with kind `video` an MP4 or MOV (up to 200 MB, 3 seconds to 15 minutes; a story takes up to 60 seconds) to post as a reel or a story, or with kind `audio` an MP3, M4A, or WAV (up to 20 MB) for the sound library. Alternatively, finish a presigned upload by sending the `key` and `url` returned by the upload endpoint; a video or audio file is probed for its length on confirm.
+		 * @description Adds a file to the library. Send `sourceUrl` and it is fetched server-side from that public URL: an image (JPEG, PNG, or WebP, up to 10 MB), or with kind `video` an MP4 or MOV (up to 200 MB, 3 seconds to 15 minutes; a story takes up to 60 seconds) to post as a reel or a story, or with kind `audio` an MP3, M4A, or WAV (up to 20 MB) for the sound library, or with kind `font` a TTF, OTF, or WOFF (up to 2 MB, not WOFF2) for design text. Alternatively, finish a presigned upload by sending the `key` and `url` returned by the upload endpoint; a video or audio file is probed for its length on confirm.
 		 */
 		post: operations["create-asset"];
 		delete?: never;
@@ -143,7 +143,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Start a direct upload
-		 * @description Step 1 of a direct upload: returns a presigned `uploadUrl`. PUT the raw bytes there with the same Content-Type, then POST `/v1/assets` with the returned `key` and `url`. Images up to 10 MB; kind `video` takes MP4 or MOV up to 200 MB; kind `audio` takes MP3, M4A, or WAV up to 20 MB.
+		 * @description Step 1 of a direct upload: returns a presigned `uploadUrl`. PUT the raw bytes there with the same Content-Type, then POST `/v1/assets` with the returned `key` and `url`. Images up to 10 MB; kind `video` takes MP4 or MOV up to 200 MB; kind `audio` takes MP3, M4A, or WAV up to 20 MB; kind `font` takes TTF, OTF, or WOFF up to 2 MB.
 		 */
 		post: operations["create-asset-upload"];
 		delete?: never;
@@ -292,6 +292,58 @@ export interface paths {
 		patch: operations["update-cast-member"];
 		trace?: never;
 	};
+	"/v1/design-templates": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List design templates
+		 * @description The built-in templates every brand has (ids start with `builtin:`), then the brand's own, newest first. A template is a design, or for a carousel three: the cover, the beat every middle slide repeats, and the end slide. Text layers name slots that a series' brief or `slides[].text` fills.
+		 */
+		get: operations["list-design-templates"];
+		put?: never;
+		/**
+		 * Create a design template
+		 * @description Saves a design for the brand to reuse. A carousel template needs `design` (the cover), `beatDesign`, and `endDesign`. Give text layers a `slot` so a series or a slide can fill them; a beat's `number` slot is filled with its position. A design with a `background` draws a panel slide with no photo. To start from a built-in, read it and save a copy.
+		 */
+		post: operations["create-design-template"];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/v1/design-templates/{id}": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Retrieve a design template
+		 * @description One template by id, built-in or the brand's own.
+		 */
+		get: operations["get-design-template"];
+		put?: never;
+		post?: never;
+		/**
+		 * Delete a design template
+		 * @description Removes one of the brand's templates. Series that use it fall back to their overlay; posts already drawn with it keep their design.
+		 */
+		delete: operations["delete-design-template"];
+		options?: never;
+		head?: never;
+		/**
+		 * Update a design template
+		 * @description Partial update of one of the brand's templates: fields you omit keep their stored value. Built-ins can't change. Slots already drawn keep their own copy of the design.
+		 */
+		patch: operations["update-design-template"];
+		trace?: never;
+	};
 	"/v1/creations": {
 		parameters: {
 			query?: never;
@@ -411,7 +463,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Re-render the overlay
-		 * @description Swaps or removes a creation's overlay, re-rendered from the stored raw image. Free: no model call, no credits. Send `"overlay": null` to remove it.
+		 * @description Swaps or removes a creation's preset overlay or design, re-rendered from the stored raw image (or, for a clip, its raw video, which takes as long as the render). A design is layers placed by hand: text in any brand font with a shadow, box, or per-line highlight; images such as the logo; and shapes such as a fade behind the type. Positions and sizes are fractions of the canvas. A design wins over `overlay`. Free: no model call, no credits. Send `"overlay": null` without a design to remove both.
 		 */
 		post: operations["rerender-overlay"];
 		delete?: never;
@@ -503,7 +555,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Add a post to a series
-		 * @description Adds one slot on top of what the series plans, on autopilot as much as on a manual series; the scheduler never drops it. Give it at most one media source: `creationId` (a finished image, or a clip from the animate endpoint for a reel), `assetId` (a photo, or a kind `video` asset, which makes the slot a reel, or a story when `format` is `story`), `sourceUrl` (a public image or video URL, imported like `POST /v1/assets`), or `assetIds` (2 to 10 photo assets, in order, posted as a carousel of the operator's own slides). A supplied photo is cropped to the slot's shape, analyzed so the autopilot knows what it shows, captioned on an autopilot series, and the slot answers `ready`; a supplied video is rendered to the 9:16 spec with the series' overlay and a sound (`soundId`, or the series' first allowed sound) after the response, so the slot answers `generating` and turns `ready` on `GET /v1/series/{id}` once rendered (or `failed` with the reason). A story video runs up to 60 seconds and publishes without a caption or an Instagram sound. Without media the slot is planned around `idea` (or invents one); `generateNow` generates its images inline, one credit each; a reel slot generates a still, reviews it, then animates it. Omit `scheduledFor` for the series' next free posting hour. A not-yet-generated planned slot at the same time is taken over.
+		 * @description Adds one slot on top of what the series plans, on autopilot as much as on a manual series; the scheduler never drops it. Give it at most one media source: `creationId` (a finished image, or a clip from the animate endpoint for a reel), `assetId` (a photo, or a kind `video` asset, which makes the slot a reel, or a story when `format` is `story`), `sourceUrl` (a public image or video URL, imported like `POST /v1/assets`), `assetIds` (2 to 10 photo assets, in order, posted as a carousel of the operator's own slides), or `slides` (1 to 10 slides, each with a photo by `assetId` or `sourceUrl` and its type by template slot, drawn with `templateId` or the series' template; a slide the template draws as a panel needs no photo, and several slides post as a carousel). A supplied photo is cropped to the slot's shape, analyzed so the autopilot knows what it shows, captioned on an autopilot series, and the slot answers `ready`; a supplied video is rendered to the 9:16 spec with the series' overlay and a sound (`soundId`, or the series' first allowed sound) after the response, so the slot answers `generating` and turns `ready` on `GET /v1/series/{id}` once rendered (or `failed` with the reason). A story video runs up to 60 seconds and publishes without a caption or an Instagram sound. Without media the slot is planned around `idea` (or invents one); `generateNow` generates its images inline, one credit each; a reel slot generates a still, reviews it, then animates it. Omit `scheduledFor` for the series' next free posting hour. A not-yet-generated planned slot at the same time is taken over.
 		 */
 		post: operations["add-series-item"];
 		delete?: never;
@@ -768,6 +820,158 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
 	schemas: {
+		TextLayer: {
+			id: string;
+			/** @description Left edge, as a fraction of the canvas width. */
+			x: number;
+			/** @description The edge `anchorY` names, as a fraction of the canvas height. */
+			y: number;
+			/** @description As a fraction of the canvas width. */
+			width: number;
+			/**
+			 * @description Which edge `y` pins. A bottom-pinned layer grows upward as its text wraps.
+			 * @enum {string}
+			 */
+			anchorY: "top" | "middle" | "bottom";
+			/**
+			 * @description discriminator enum property added by openapi-typescript
+			 * @enum {string}
+			 */
+			kind: "text";
+			/** @description Words wrapped in *asterisks* take `accentColor`. */
+			text: string;
+			slot?: string;
+			/** @description A font asset. Omitted uses the brand's display font, then Inter. */
+			fontAssetId?: string;
+			/** @description Type size as a fraction of the canvas width. */
+			size: number;
+			lineHeight: number;
+			/** @description In ems. */
+			letterSpacing: number;
+			/** @enum {string} */
+			case: "asWritten" | "lowercase" | "uppercase";
+			/** @enum {string} */
+			align: "left" | "center" | "right";
+			color: string;
+			accentColor?: string;
+			/** @enum {string} */
+			effect: "none" | "shadow" | "box" | "highlight";
+			/** @description The box or highlight fill. Black when omitted. */
+			effectColor?: string;
+			effectOpacity?: number;
+			maxLines: number;
+		};
+		ImageLayer: {
+			id: string;
+			/** @description Left edge, as a fraction of the canvas width. */
+			x: number;
+			/** @description The edge `anchorY` names, as a fraction of the canvas height. */
+			y: number;
+			/** @description As a fraction of the canvas width. */
+			width: number;
+			/**
+			 * @description Which edge `y` pins. A bottom-pinned layer grows upward as its text wraps.
+			 * @enum {string}
+			 */
+			anchorY: "top" | "middle" | "bottom";
+			/**
+			 * @description discriminator enum property added by openapi-typescript
+			 * @enum {string}
+			 */
+			kind: "image";
+			/** @description Any image asset. Omitted places the brand's primary logo. */
+			assetId?: string;
+			/** @enum {string} */
+			tone: "original" | "light" | "dark";
+			shadow: boolean;
+			opacity: number;
+		};
+		ShapeLayer: {
+			id: string;
+			/** @description Left edge, as a fraction of the canvas width. */
+			x: number;
+			/** @description The edge `anchorY` names, as a fraction of the canvas height. */
+			y: number;
+			/** @description As a fraction of the canvas width. */
+			width: number;
+			/**
+			 * @description Which edge `y` pins. A bottom-pinned layer grows upward as its text wraps.
+			 * @enum {string}
+			 */
+			anchorY: "top" | "middle" | "bottom";
+			/**
+			 * @description discriminator enum property added by openapi-typescript
+			 * @enum {string}
+			 */
+			kind: "shape";
+			/** @description As a fraction of the canvas height. */
+			height: number;
+			/** @enum {string} */
+			fill: "solid" | "scrimTop" | "scrimBottom";
+			color: string;
+			opacity: number;
+			/** @description Corner radius as a fraction of the canvas width. */
+			radius: number;
+		};
+		/** @description Layers drawn over an image, bottom first. Positions and sizes are fractions of the canvas, so a design fits any shape. A `background` makes it a panel slide with no photo. */
+		Design: {
+			background?: {
+				color: string;
+				/** @description A photo asset, cover-cropped to the canvas. Omitted fills with `color`. */
+				assetId?: string;
+			};
+			layers: (components["schemas"]["TextLayer"] | components["schemas"]["ImageLayer"] | components["schemas"]["ShapeLayer"])[];
+		};
+		DesignTemplate: {
+			id: string;
+			name: string;
+			/** @enum {string} */
+			kind: "single" | "carousel";
+			/** @description Shipped with the app: apply or copy it; it can't be changed or deleted. */
+			builtIn: boolean;
+			design: components["schemas"]["Design"];
+			beatDesign: components["schemas"]["Design"] | null;
+			endDesign: components["schemas"]["Design"] | null;
+			/** Format: date-time */
+			updatedAt: string | null;
+		};
+		DesignTemplateList: {
+			data: components["schemas"]["DesignTemplate"][];
+		};
+		/** @description A carousel template also requires `beatDesign` and `endDesign`. */
+		DesignTemplateInput: {
+			name: string;
+			/** @enum {string} */
+			kind: "single" | "carousel";
+			design: components["schemas"]["Design"];
+			beatDesign?: components["schemas"]["Design"];
+			endDesign?: components["schemas"]["Design"];
+		};
+		/** @description Any subset of the create fields; omitted fields keep their stored value. */
+		DesignTemplatePatchInput: {
+			name?: string;
+			/** @enum {string} */
+			kind?: "single" | "carousel";
+			design?: components["schemas"]["Design"];
+			beatDesign?: components["schemas"]["Design"];
+			endDesign?: components["schemas"]["Design"];
+		};
+		/** @description One slide of a slot: at most one photo, and its type by template slot. */
+		SlideInput: {
+			/** @description A kind `photo` asset. */
+			assetId?: string;
+			/**
+			 * Format: uri
+			 * @description A public photo URL, imported as a kind `photo` asset first.
+			 */
+			sourceUrl?: string;
+			/** @description A slot left out keeps the template's own text. */
+			text?: {
+				slot: string;
+				/** @description Words wrapped in *asterisks* take the layer's accent colour. */
+				value: string;
+			}[];
+		};
 		/** @description A preset overlay composited onto the generated image. */
 		Overlay: {
 			/** @enum {string} */
@@ -794,6 +998,16 @@ export interface components {
 			 * @enum {string|null}
 			 */
 			videoModel: "klingai:kling-v2.6-i2v" | "klingai:kling-v3.0-i2v" | null;
+			/** @description The palette designs offer first, in the brand's order. */
+			colors: components["schemas"]["BrandColor"][];
+			/** @description The font asset text layers use when they name none; null is Inter. */
+			displayFontAssetId: string | null;
+			/** @description The font asset for longer body text; null is the display font. */
+			textFontAssetId: string | null;
+		};
+		BrandColor: {
+			name: string;
+			hex: string;
 		};
 		/** @description Any subset; omitted fields keep their stored value. */
 		BrandKitInput: {
@@ -811,6 +1025,12 @@ export interface components {
 			 * @enum {string}
 			 */
 			videoModel?: "" | "klingai:kling-v2.6-i2v" | "klingai:kling-v3.0-i2v";
+			/** @description Replaces the palette; empty clears it. */
+			colors?: components["schemas"]["BrandColor"][];
+			/** @description A kind `font` asset; empty string returns to Inter. */
+			displayFontAssetId?: string;
+			/** @description A kind `font` asset; empty string uses the display font. */
+			textFontAssetId?: string;
 		};
 		Sound: {
 			id: string;
@@ -1008,7 +1228,7 @@ export interface components {
 		Asset: {
 			id: string;
 			/** @enum {string} */
-			kind: "logo" | "inspiration" | "castReference" | "photo" | "video" | "audio";
+			kind: "logo" | "inspiration" | "castReference" | "photo" | "video" | "audio" | "font";
 			name: string;
 			contentType: string;
 			/**
@@ -1031,11 +1251,11 @@ export interface components {
 		/** @description Either `sourceUrl`, or the `contentType`/`key`/`url` trio from `POST /v1/assets/uploads`. */
 		AssetCreateInput: {
 			/** @enum {string} */
-			kind: "logo" | "inspiration" | "castReference" | "photo" | "video" | "audio";
+			kind: "logo" | "inspiration" | "castReference" | "photo" | "video" | "audio" | "font";
 			name: string;
 			/**
 			 * Format: uri
-			 * @description Public URL to fetch: an image up to 10 MB, a video up to 200 MB (kind `video`), or audio up to 20 MB (kind `audio`).
+			 * @description Public URL to fetch: an image up to 10 MB, a video up to 200 MB (kind `video`), audio up to 20 MB (kind `audio`), or a font up to 2 MB (kind `font`).
 			 */
 			sourceUrl?: string;
 			/** @description Confirm variant: as returned by the upload endpoint. */
@@ -1050,10 +1270,10 @@ export interface components {
 		};
 		AssetUploadInput: {
 			/** @enum {string} */
-			kind: "logo" | "inspiration" | "castReference" | "photo" | "video" | "audio";
+			kind: "logo" | "inspiration" | "castReference" | "photo" | "video" | "audio" | "font";
 			name: string;
 			/**
-			 * @description Images for image kinds, video types for kind `video`, audio types for kind `audio`.
+			 * @description Images for image kinds, video types for kind `video`, audio types for kind `audio`, font types (`font/ttf`, `font/otf`, `font/woff`) for kind `font`.
 			 * @enum {string}
 			 */
 			contentType:
@@ -1080,7 +1300,7 @@ export interface components {
 			url: string;
 			key: string;
 			/** @enum {string} */
-			kind: "logo" | "inspiration" | "castReference" | "photo" | "video" | "audio";
+			kind: "logo" | "inspiration" | "castReference" | "photo" | "video" | "audio" | "font";
 			name: string;
 			contentType: string;
 		};
@@ -1142,6 +1362,8 @@ export interface components {
 			idea: string | null;
 			prompt: string;
 			overlay: components["schemas"]["Overlay"] | null;
+			/** @description Layers drawn over the image; wins over `overlay`. Null when the creation uses a preset or nothing. */
+			design: components["schemas"]["Design"] | null;
 			/**
 			 * Format: uri
 			 * @description Final (overlaid) image, or a video's cover; null until complete.
@@ -1199,6 +1421,8 @@ export interface components {
 		};
 		OverlayPatchInput: {
 			overlay: components["schemas"]["Overlay"] | null;
+			/** @description Layers to draw instead of a preset. Wins over `overlay`; null or omitted draws the preset, or nothing. */
+			design?: components["schemas"]["Design"] | null;
 		};
 		/** @description An autopilot series' current strategy, rewritten by each review. */
 		Playbook: {
@@ -1247,6 +1471,8 @@ export interface components {
 			inspirationAssetIds: string[];
 			playbook: components["schemas"]["Playbook"] | null;
 			overlay: components["schemas"]["Overlay"] | null;
+			/** @description The design template every slot is drawn with; wins over `overlay`. */
+			designTemplateId: string | null;
 			socialAccountId: string | null;
 			/** @enum {string} */
 			delivery: "auto" | "handoff";
@@ -1318,6 +1544,8 @@ export interface components {
 			/** @description Reference images used when no cast member is set. */
 			inspirationAssetIds?: string[];
 			overlay?: components["schemas"]["Overlay"];
+			/** @description A design template every slot is drawn with, built-in or the brand's own; wins over `overlay`. A carousel template on a carousel slot writes a cover, numbered beats, and an end. Empty string clears it. */
+			designTemplateId?: string;
 			/**
 			 * @description Where a reel's sound comes from: `off` keeps the clip's own audio, `library` picks from `soundIds`, `trending` adds the account's trending Instagram tracks.
 			 * @enum {string}
@@ -1386,6 +1614,8 @@ export interface components {
 			/** @description Reference images used when no cast member is set. */
 			inspirationAssetIds?: string[];
 			overlay?: components["schemas"]["Overlay"];
+			/** @description A design template every slot is drawn with, built-in or the brand's own; wins over `overlay`. A carousel template on a carousel slot writes a cover, numbered beats, and an end. Empty string clears it. */
+			designTemplateId?: string;
 			/**
 			 * @description Where a reel's sound comes from: `off` keeps the clip's own audio, `library` picks from `soundIds`, `trending` adds the account's trending Instagram tracks.
 			 * @enum {string}
@@ -1406,7 +1636,7 @@ export interface components {
 			/** @description Without the leading #. */
 			hashtags: string[];
 		};
-		/** @description At most one of `creationId`, `assetId`, `sourceUrl`, and `assetIds`; `idea` only without them. */
+		/** @description At most one of `creationId`, `assetId`, `sourceUrl`, `assetIds`, and `slides`; `idea` only without them. */
 		SeriesItemInput: {
 			/**
 			 * Format: date-time
@@ -1431,6 +1661,14 @@ export interface components {
 			sourceUrl?: string;
 			/** @description A carousel's slides in order, each a kind `photo` asset, posted as they are after a crop to the slot's shape. */
 			assetIds?: string[];
+			/** @description The slot's slides in order, each with its photo and its type, drawn with `templateId` or the series' template. A slide the template draws as a panel (its design has a background) needs no photo. Several slides post as a carousel. */
+			slides?: components["schemas"]["SlideInput"][];
+			/** @description The design template to draw this slot with, built-in (`builtin:storyCarousel`) or the brand's own. Omitted uses the series' template. */
+			templateId?: string;
+			/** @description The slot's caption. Omitted writes one from the image on autopilot, or uses the series' caption. */
+			caption?: string;
+			/** @description Without the leading #. Omitted lets the caption writer choose on autopilot. */
+			hashtags?: string[];
 			/** @description A library sound for a supplied video. Omitted takes the series' first allowed sound. */
 			soundId?: string;
 			/** @description Generate the slot's images inline instead of waiting for the scheduler. Ignored with an image. */
@@ -2032,7 +2270,7 @@ export interface operations {
 		parameters: {
 			query?: {
 				/** @description Restrict to one kind. */
-				kind?: "logo" | "inspiration" | "castReference" | "photo" | "video" | "audio";
+				kind?: "logo" | "inspiration" | "castReference" | "photo" | "video" | "audio" | "font";
 			};
 			header?: never;
 			path?: never;
@@ -2632,6 +2870,224 @@ export interface operations {
 				};
 				content: {
 					"application/json": components["schemas"]["CastMember"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"list-design-templates": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description List design templates */
+			200: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["DesignTemplateList"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"create-design-template": {
+		parameters: {
+			query?: never;
+			header?: {
+				/** @description Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`). */
+				"Idempotency-Key"?: string;
+			};
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": components["schemas"]["DesignTemplateInput"];
+			};
+		};
+		responses: {
+			/** @description Create a design template */
+			201: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["DesignTemplate"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"get-design-template": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The template id. */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Retrieve a design template */
+			200: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["DesignTemplate"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"delete-design-template": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The template id. */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Delete a design template */
+			204: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"update-design-template": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The template id. */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": components["schemas"]["DesignTemplatePatchInput"];
+			};
+		};
+		responses: {
+			/** @description Update a design template */
+			200: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["DesignTemplate"];
 				};
 			};
 			400: components["responses"]["400"];
