@@ -1,5 +1,11 @@
 # @topics-so/sdk
 
+## 0.4.0
+
+### Minor Changes
+
+- faa58c1: Draw posts with designs. `topics.designTemplates` lists, creates, updates, and deletes design templates: layered text, images, and shapes, with carousel templates for a cover, numbered beats, and an end slide. `topics.series.items.create` takes `slides` (a photo and text per slide), `templateId`, `caption`, and `hashtags`, and `topics.creations.rerenderOverlay` takes a `design`. Series take a `designTemplateId`, the brand kit takes `colors` and font assets, and assets accept kind `font`.
+
 ## 0.3.0
 
 ### Minor Changes
