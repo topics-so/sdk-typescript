@@ -1,5 +1,11 @@
 # @topics-so/sdk
 
+## 0.5.1
+
+### Patch Changes
+
+- Built with the latest tooling (tsdown 0.23.9). No changes to the API.
+
 ## 0.5.0
 
 ### Minor Changes

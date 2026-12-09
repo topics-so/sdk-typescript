@@ -1,6 +1,6 @@
 {
 	"name": "@topics-so/sdk",
-	"version": "0.5.0",
+	"version": "0.5.1",
 	"description": "The official TypeScript client for the Topics.so API: posts and metrics, brand kit, assets, cast members, image and video generation, sounds, series, and autopilot.",
 	"keywords": [
 		"topics.so",
@@ -62,11 +62,11 @@
 	"devDependencies": {
 		"@arethetypeswrong/cli": "^0.18.5",
 		"@size-limit/preset-small-lib": "^14.3.0",
-		"@types/node": "^26.6.11",
+		"@types/node": "^24.19.4",
 		"openapi-typescript": "^7.13.0",
 		"publint": "^0.3.25",
 		"size-limit": "^14.3.0",
-		"tsdown": "^0.23.8",
+		"tsdown": "^0.23.9",
 		"typescript": "^6.0.3",
 		"vitest": "^5.1.2"
 	},
