@@ -432,6 +432,19 @@ Every method below links to its full reference, with parameters, responses, and 
 | `publish(seriesId, itemId)` | [Publish a slot now](https://topics.so/docs/api#publish-item) |
 | `markPosted(seriesId, itemId, body)` | [Mark a hand-off as posted](https://topics.so/docs/api#mark-item-posted) |
 
+### `topics.studioPosts`
+
+| Method | What it does |
+| --- | --- |
+| `list(params?)` | [List Studio posts](https://topics.so/docs/api#list-studio-posts) |
+| `create(body)` | [Create a post](https://topics.so/docs/api#create-studio-post) |
+| `get(id)` | [Retrieve a Studio post](https://topics.so/docs/api#get-studio-post) |
+| `update(id, body)` | [Update a post](https://topics.so/docs/api#update-studio-post) |
+| `delete(id)` | [Delete a post](https://topics.so/docs/api#delete-studio-post) |
+| `schedule(id, body)` | [Schedule a post](https://topics.so/docs/api#schedule-studio-post) |
+| `unschedule(id)` | [Unschedule a post](https://topics.so/docs/api#unschedule-studio-post) |
+| `duplicate(id)` | [Duplicate a post](https://topics.so/docs/api#duplicate-studio-post) |
+
 ### `topics.members`
 
 | Method | What it does |

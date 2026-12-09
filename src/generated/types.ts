@@ -68,6 +68,12 @@ export type Sound = components["schemas"]["Sound"];
 export type SoundInput = components["schemas"]["SoundInput"];
 export type SoundList = components["schemas"]["SoundList"];
 export type SoundPatchInput = components["schemas"]["SoundPatchInput"];
+export type StudioPost = components["schemas"]["StudioPost"];
+export type StudioPostInput = components["schemas"]["StudioPostInput"];
+export type StudioPostList = components["schemas"]["StudioPostList"];
+export type StudioPostPatchInput = components["schemas"]["StudioPostPatchInput"];
+export type StudioPostScheduleInput = components["schemas"]["StudioPostScheduleInput"];
+export type StudioPostSummary = components["schemas"]["StudioPostSummary"];
 export type TextLayer = components["schemas"]["TextLayer"];
 export type TiktokSettings = components["schemas"]["TiktokSettings"];
 
@@ -76,3 +82,4 @@ export type CreationsGetParams = NonNullable<operations["get-creation"]["paramet
 export type CreationsListParams = NonNullable<operations["list-creations"]["parameters"]["query"]>;
 export type PostsListParams = NonNullable<operations["list-posts"]["parameters"]["query"]>;
 export type SoundsSearchParams = NonNullable<operations["search-sounds"]["parameters"]["query"]>;
+export type StudioPostsListParams = NonNullable<operations["list-studio-posts"]["parameters"]["query"]>;

@@ -688,6 +688,118 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	"/v1/studio-posts": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Studio posts
+		 * @description The posts the brand is making and has made, newest first by default: drafts, one-offs, and series posts that have slides. A series slot still waiting for its images stays in its series' queue. Filter and sort the same way the Studio library does. `total` counts every match; raise `limit` to see more of them.
+		 */
+		get: operations["list-studio-posts"];
+		put?: never;
+		/**
+		 * Create a post
+		 * @description Starts a post as a `draft`. Nothing publishes it until it is scheduled. `start` decides its first slides: `blank` (one panel in the brand's first colour; not for a reel), `upload` (`assetIds`: the brand's photos or videos, one slide each, read by the model so each carries an idea), `media` (`creationIds`: finished images or clips no other post uses, one slide each), `template` (`templateId`: a single slide, or cover, beat, and end for a carousel template on a carousel), or `generate` (no slides yet). To post generated images, make them first with `POST /v1/creations`, animate a clip for a reel, then start from `media`. A reel needs one video. `seriesId` puts it in a series, which then decides its accounts unless `socialAccountIds` names its own; without one it is a one-off. `scheduledFor` is only a suggestion on a draft, and a time the series already holds is dropped.
+		 */
+		post: operations["create-studio-post"];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/v1/studio-posts/{id}": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Retrieve a Studio post
+		 * @description One post with its caption, hashtags, accounts, and slides in order.
+		 */
+		get: operations["get-studio-post"];
+		put?: never;
+		post?: never;
+		/**
+		 * Delete a post
+		 * @description Deletes a post that hasn't gone out. Its slides stay in the brand's media. A published post stays, since it is the record of what went out.
+		 */
+		delete: operations["delete-studio-post"];
+		options?: never;
+		head?: never;
+		/**
+		 * Update a post
+		 * @description Changes a post's caption, hashtags, accounts, time, series, or a video's sound. Fields you omit keep their stored value. On a draft, `scheduledFor` is a suggestion and `"scheduledFor": null` takes it off. On a scheduled post it moves when the post goes out, to a time in the future, and the post must keep somewhere to go. `"seriesId": null` makes it a one-off. A post that is publishing or live can't change.
+		 */
+		patch: operations["update-studio-post"];
+		trace?: never;
+	};
+	"/v1/studio-posts/{id}/schedule": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Schedule a post
+		 * @description Puts a draft in the queue at `scheduledFor`, or at the time it already suggests. A `failed` or `missed` post goes back into the queue the same way, with a fresh set of publish attempts. The time must be in the future. A one-off needs an account in `socialAccountIds`; a series post goes where its series says. A post with slides turns `ready` and publishes at its time: a carousel needs at least two, a reel a finished clip, and TikTok takes no stories. A series post with no slides yet turns `planned`, and the series makes its images. Send `{}` to keep the suggested time.
+		 */
+		post: operations["schedule-studio-post"];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/v1/studio-posts/{id}/unschedule": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Unschedule a post
+		 * @description Takes a post out of the queue and back to drafts. Its time stays as the suggestion for when it is scheduled again. A post that is publishing or live can't come back.
+		 */
+		post: operations["unschedule-studio-post"];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/v1/studio-posts/{id}/duplicate": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Duplicate a post
+		 * @description Copies a post into a new draft with the same caption, hashtags, accounts, and series, and its own copy of every slide, so editing one never changes the other. The copy has no time and costs no credits.
+		 */
+		post: operations["duplicate-studio-post"];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	"/v1/members": {
 		parameters: {
 			query?: never;
@@ -1449,6 +1561,16 @@ export interface components {
 			/** @enum {string} */
 			mode: "manual" | "autopilot";
 			active: boolean;
+			/**
+			 * Format: date-time
+			 * @description When the series last stopped, by a person or for credits. Null while it runs.
+			 */
+			pausedAt: string | null;
+			/**
+			 * @description Why the series paused itself: `outOfCredits` when the brand's credits ran out, `budgetReached` when it hit its own `creditBudgetMonthly`. It resumes on its own once it can pay again, after a top up, a raised budget, or on the 1st. Null while it runs, or when a person paused it.
+			 * @enum {string|null}
+			 */
+			pausedReason: "outOfCredits" | "budgetReached" | null;
 			theme: string | null;
 			goal: string | null;
 			guidance: string | null;
@@ -1715,8 +1837,11 @@ export interface components {
 		};
 		SeriesItem: {
 			id: string;
-			/** @enum {string} */
-			status: "planned" | "generating" | "ready" | "held" | "publishing" | "handedOff" | "published" | "failed" | "skipped";
+			/**
+			 * @description `missed` is a slot whose time passed while nothing could deliver it, usually because its series was paused; `error` says why. Schedule it again at a new time with `POST /v1/studio-posts/{id}/schedule`, or skip it.
+			 * @enum {string}
+			 */
+			status: "draft" | "planned" | "generating" | "ready" | "held" | "publishing" | "handedOff" | "published" | "failed" | "missed" | "skipped";
 			/** Format: date-time */
 			scheduledFor: string;
 			/** @enum {string} */
@@ -1762,6 +1887,118 @@ export interface components {
 			items: components["schemas"]["SeriesItem"][];
 			/** @description Strategy history, newest first. */
 			reviews: components["schemas"]["SeriesReview"][];
+		};
+		StudioPostSummary: {
+			id: string;
+			/** @description The caption's first line, the idea it was made from, or "Untitled" and its format. */
+			name: string;
+			/**
+			 * @description `draft` until it is scheduled; then the same lifecycle as a series slot.
+			 * @enum {string}
+			 */
+			status: "draft" | "planned" | "generating" | "ready" | "held" | "publishing" | "handedOff" | "published" | "failed" | "missed" | "skipped";
+			/** @enum {string} */
+			format: "post" | "carousel" | "story" | "reel";
+			/** @enum {string} */
+			aspectRatio: "square" | "portrait" | "landscape" | "story";
+			/** @description The series it belongs to. Null for a one-off. */
+			seriesId: string | null;
+			seriesName: string | null;
+			/**
+			 * Format: date-time
+			 * @description When it goes out, or the suggested time on a draft.
+			 */
+			scheduledFor: string | null;
+			/** Format: date-time */
+			publishedAt: string | null;
+			/** @description Where it goes, its own account first: the accounts it names, or its series'. Empty when it has nowhere yet. */
+			accounts: {
+				id: string;
+				/** @enum {string} */
+				platform: "instagram" | "linkedin" | "tiktok" | "youtube";
+				/** @description Without the leading @. */
+				handle: string;
+			}[];
+			/** @description The first slide's image, or a clip's cover frame. */
+			coverUrl: string | null;
+			slideCount: number;
+			/** @description A reel's or video story's length. */
+			durationSeconds: number | null;
+			error: string | null;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		StudioPost: components["schemas"]["StudioPostSummary"] & {
+			caption: string | null;
+			/** @description Without the leading #. */
+			hashtags: string[];
+			/** @description What the first slide was made from. */
+			idea: string | null;
+			/** @description The accounts it names, its own first. Empty sends a series post where its series says. */
+			socialAccountIds: string[];
+			/** @description Images and clips in slide order. */
+			slides: components["schemas"]["Creation"][];
+		};
+		StudioPostList: {
+			data: components["schemas"]["StudioPostSummary"][];
+			/** @description Every post that matches, of which `data` holds the first `limit`. */
+			total: number;
+		};
+		/** @description `start` decides which of `assetIds`, `creationIds`, and `templateId` is needed. */
+		StudioPostInput: {
+			/** @enum {string} */
+			format: "post" | "carousel" | "story" | "reel";
+			/**
+			 * @description `blank` is one panel in the brand's first colour; `upload` takes `assetIds`; `media` takes `creationIds`; `template` takes `templateId`; `generate` starts with no slides.
+			 * @default blank
+			 * @enum {string}
+			 */
+			start: "blank" | "upload" | "generate" | "template" | "media";
+			/** @description `upload`: the brand's photo or video assets, one slide each, in order. A reel is one video. */
+			assetIds?: string[];
+			/** @description `media`: finished images or clips no other post uses, one slide each, in order. A reel needs a clip. */
+			creationIds?: string[];
+			/** @description `template`: a built-in (`builtin:storyCarousel`) or saved design template. */
+			templateId?: string;
+			/** @description The series it joins. Omitted makes a one-off. */
+			seriesId?: string;
+			/**
+			 * Format: date-time
+			 * @description A suggested time. The post stays a draft until it is scheduled.
+			 */
+			scheduledFor?: string;
+			caption?: string;
+			/** @description With or without the leading #. */
+			hashtags?: string[];
+			/** @description Connected Instagram or TikTok accounts that granted publishing, its own first and the rest copies. Omitted on a series post sends it where the series says. */
+			socialAccountIds?: string[];
+		};
+		/** @description Any subset of a post's editable fields; omitted fields keep their stored value. */
+		StudioPostPatchInput: {
+			/** @description Empty clears it. */
+			caption?: string;
+			/** @description With or without the leading #. */
+			hashtags?: string[];
+			/** @description Replaces the accounts it names, its own first. Empty sends a series post where the series says. */
+			socialAccountIds?: string[];
+			/**
+			 * Format: date-time
+			 * @description On a draft, a suggestion; null takes it off. On a scheduled post, when it goes out.
+			 */
+			scheduledFor?: string | null;
+			/** @description Moves it into a series. Null makes it a one-off. */
+			seriesId?: string | null;
+			/** @description A library sound for a reel or video story. */
+			soundId?: string;
+		};
+		StudioPostScheduleInput: {
+			/**
+			 * Format: date-time
+			 * @description When it goes out. Omitted keeps the time the draft suggests.
+			 */
+			scheduledFor?: string;
 		};
 		/** @description A post's numbers at one reading. A null means the platform does not report that metric, which is not the same as zero. */
 		PostMetrics: {
@@ -4104,6 +4341,379 @@ export interface operations {
 				};
 				content: {
 					"application/json": components["schemas"]["SeriesItem"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"list-studio-posts": {
+		parameters: {
+			query?: {
+				/** @description Search captions and ideas. */
+				q?: string;
+				/** @description `drafts`, `scheduled` (everything queued or on its way out), `posted`, or `needsYou` (failed, missed, held for review, or handed off and not yet posted). */
+				status?: "all" | "drafts" | "scheduled" | "posted" | "needsYou";
+				/** @description Restrict to one format. */
+				format?: "all" | "post" | "carousel" | "reel" | "story";
+				/** @description A series id, or `none` for one-offs. */
+				series?: string;
+				/** @description `newest` or `oldest` by when the post was made, or `date` by when it goes out, undated drafts first. */
+				sort?: "newest" | "oldest" | "date";
+				/** @description How many posts to return. */
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description List Studio posts */
+			200: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["StudioPostList"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"create-studio-post": {
+		parameters: {
+			query?: never;
+			header?: {
+				/** @description Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`). */
+				"Idempotency-Key"?: string;
+			};
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": components["schemas"]["StudioPostInput"];
+			};
+		};
+		responses: {
+			/** @description Create a post */
+			201: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["StudioPost"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"get-studio-post": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The post id. */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Retrieve a Studio post */
+			200: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["StudioPost"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"delete-studio-post": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The post id. */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Delete a post */
+			204: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"update-studio-post": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The post id. */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": components["schemas"]["StudioPostPatchInput"];
+			};
+		};
+		responses: {
+			/** @description Update a post */
+			200: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["StudioPost"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"schedule-studio-post": {
+		parameters: {
+			query?: never;
+			header?: {
+				/** @description Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`). */
+				"Idempotency-Key"?: string;
+			};
+			path: {
+				/** @description The post id. */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": components["schemas"]["StudioPostScheduleInput"];
+			};
+		};
+		responses: {
+			/** @description Schedule a post */
+			200: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["StudioPost"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"unschedule-studio-post": {
+		parameters: {
+			query?: never;
+			header?: {
+				/** @description Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`). */
+				"Idempotency-Key"?: string;
+			};
+			path: {
+				/** @description The post id. */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Unschedule a post */
+			200: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["StudioPost"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"duplicate-studio-post": {
+		parameters: {
+			query?: never;
+			header?: {
+				/** @description Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`). */
+				"Idempotency-Key"?: string;
+			};
+			path: {
+				/** @description The post id. */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Duplicate a post */
+			201: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["StudioPost"];
 				};
 			};
 			400: components["responses"]["400"];

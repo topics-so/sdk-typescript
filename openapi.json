@@ -5301,6 +5301,964 @@
 				}
 			}
 		},
+		"/v1/studio-posts": {
+			"get": {
+				"operationId": "list-studio-posts",
+				"tags": [
+					"studioPosts"
+				],
+				"summary": "List Studio posts",
+				"description": "The posts the brand is making and has made, newest first by default: drafts, one-offs, and series posts that have slides. A series slot still waiting for its images stays in its series' queue. Filter and sort the same way the Studio library does. `total` counts every match; raise `limit` to see more of them.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"studioRead"
+				],
+				"x-sdk-resource": "studioPosts",
+				"x-sdk-method": "list",
+				"parameters": [
+					{
+						"name": "q",
+						"in": "query",
+						"required": false,
+						"description": "Search captions and ideas.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "status",
+						"in": "query",
+						"required": false,
+						"description": "`drafts`, `scheduled` (everything queued or on its way out), `posted`, or `needsYou` (failed, missed, held for review, or handed off and not yet posted).",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"all",
+								"drafts",
+								"scheduled",
+								"posted",
+								"needsYou"
+							],
+							"default": "all"
+						}
+					},
+					{
+						"name": "format",
+						"in": "query",
+						"required": false,
+						"description": "Restrict to one format.",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"all",
+								"post",
+								"carousel",
+								"reel",
+								"story"
+							],
+							"default": "all"
+						}
+					},
+					{
+						"name": "series",
+						"in": "query",
+						"required": false,
+						"description": "A series id, or `none` for one-offs.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "sort",
+						"in": "query",
+						"required": false,
+						"description": "`newest` or `oldest` by when the post was made, or `date` by when it goes out, undated drafts first.",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"newest",
+								"oldest",
+								"date"
+							],
+							"default": "newest"
+						}
+					},
+					{
+						"name": "limit",
+						"in": "query",
+						"required": false,
+						"description": "How many posts to return.",
+						"schema": {
+							"type": "integer",
+							"default": 20,
+							"minimum": 1,
+							"maximum": 100
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "List Studio posts",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioPostList"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			},
+			"post": {
+				"operationId": "create-studio-post",
+				"tags": [
+					"studioPosts"
+				],
+				"summary": "Create a post",
+				"description": "Starts a post as a `draft`. Nothing publishes it until it is scheduled. `start` decides its first slides: `blank` (one panel in the brand's first colour; not for a reel), `upload` (`assetIds`: the brand's photos or videos, one slide each, read by the model so each carries an idea), `media` (`creationIds`: finished images or clips no other post uses, one slide each), `template` (`templateId`: a single slide, or cover, beat, and end for a carousel template on a carousel), or `generate` (no slides yet). To post generated images, make them first with `POST /v1/creations`, animate a clip for a reel, then start from `media`. A reel needs one video. `seriesId` puts it in a series, which then decides its accounts unless `socialAccountIds` names its own; without one it is a one-off. `scheduledFor` is only a suggestion on a draft, and a time the series already holds is dropped.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"studioWrite"
+				],
+				"x-sdk-resource": "studioPosts",
+				"x-sdk-method": "create",
+				"parameters": [
+					{
+						"name": "Idempotency-Key",
+						"in": "header",
+						"required": false,
+						"description": "Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`).",
+						"schema": {
+							"type": "string",
+							"maxLength": 200
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/StudioPostInput"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "Create a post",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioPost"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			}
+		},
+		"/v1/studio-posts/{id}": {
+			"get": {
+				"operationId": "get-studio-post",
+				"tags": [
+					"studioPosts"
+				],
+				"summary": "Retrieve a Studio post",
+				"description": "One post with its caption, hashtags, accounts, and slides in order.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"studioRead"
+				],
+				"x-sdk-resource": "studioPosts",
+				"x-sdk-method": "get",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The post id.",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Retrieve a Studio post",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioPost"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			},
+			"patch": {
+				"operationId": "update-studio-post",
+				"tags": [
+					"studioPosts"
+				],
+				"summary": "Update a post",
+				"description": "Changes a post's caption, hashtags, accounts, time, series, or a video's sound. Fields you omit keep their stored value. On a draft, `scheduledFor` is a suggestion and `\"scheduledFor\": null` takes it off. On a scheduled post it moves when the post goes out, to a time in the future, and the post must keep somewhere to go. `\"seriesId\": null` makes it a one-off. A post that is publishing or live can't change.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"studioWrite"
+				],
+				"x-sdk-resource": "studioPosts",
+				"x-sdk-method": "update",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The post id.",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/StudioPostPatchInput"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Update a post",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioPost"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			},
+			"delete": {
+				"operationId": "delete-studio-post",
+				"tags": [
+					"studioPosts"
+				],
+				"summary": "Delete a post",
+				"description": "Deletes a post that hasn't gone out. Its slides stay in the brand's media. A published post stays, since it is the record of what went out.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"studioWrite"
+				],
+				"x-sdk-resource": "studioPosts",
+				"x-sdk-method": "delete",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The post id.",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Delete a post",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			}
+		},
+		"/v1/studio-posts/{id}/schedule": {
+			"post": {
+				"operationId": "schedule-studio-post",
+				"tags": [
+					"studioPosts"
+				],
+				"summary": "Schedule a post",
+				"description": "Puts a draft in the queue at `scheduledFor`, or at the time it already suggests. A `failed` or `missed` post goes back into the queue the same way, with a fresh set of publish attempts. The time must be in the future. A one-off needs an account in `socialAccountIds`; a series post goes where its series says. A post with slides turns `ready` and publishes at its time: a carousel needs at least two, a reel a finished clip, and TikTok takes no stories. A series post with no slides yet turns `planned`, and the series makes its images. Send `{}` to keep the suggested time.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"publishWrite"
+				],
+				"x-sdk-resource": "studioPosts",
+				"x-sdk-method": "schedule",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The post id.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "Idempotency-Key",
+						"in": "header",
+						"required": false,
+						"description": "Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`).",
+						"schema": {
+							"type": "string",
+							"maxLength": 200
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/StudioPostScheduleInput"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Schedule a post",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioPost"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			}
+		},
+		"/v1/studio-posts/{id}/unschedule": {
+			"post": {
+				"operationId": "unschedule-studio-post",
+				"tags": [
+					"studioPosts"
+				],
+				"summary": "Unschedule a post",
+				"description": "Takes a post out of the queue and back to drafts. Its time stays as the suggestion for when it is scheduled again. A post that is publishing or live can't come back.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"publishWrite"
+				],
+				"x-sdk-resource": "studioPosts",
+				"x-sdk-method": "unschedule",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The post id.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "Idempotency-Key",
+						"in": "header",
+						"required": false,
+						"description": "Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`).",
+						"schema": {
+							"type": "string",
+							"maxLength": 200
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Unschedule a post",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioPost"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			}
+		},
+		"/v1/studio-posts/{id}/duplicate": {
+			"post": {
+				"operationId": "duplicate-studio-post",
+				"tags": [
+					"studioPosts"
+				],
+				"summary": "Duplicate a post",
+				"description": "Copies a post into a new draft with the same caption, hashtags, accounts, and series, and its own copy of every slide, so editing one never changes the other. The copy has no time and costs no credits.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"studioWrite"
+				],
+				"x-sdk-resource": "studioPosts",
+				"x-sdk-method": "duplicate",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The post id.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "Idempotency-Key",
+						"in": "header",
+						"required": false,
+						"description": "Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`).",
+						"schema": {
+							"type": "string",
+							"maxLength": 200
+						}
+					}
+				],
+				"responses": {
+					"201": {
+						"description": "Duplicate a post",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioPost"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			}
+		},
 		"/v1/members": {
 			"get": {
 				"operationId": "list-members",
@@ -8156,6 +9114,8 @@
 					"name",
 					"mode",
 					"active",
+					"pausedAt",
+					"pausedReason",
 					"theme",
 					"goal",
 					"guidance",
@@ -8202,6 +9162,26 @@
 					},
 					"active": {
 						"type": "boolean"
+					},
+					"pausedAt": {
+						"type": [
+							"string",
+							"null"
+						],
+						"format": "date-time",
+						"description": "When the series last stopped, by a person or for credits. Null while it runs."
+					},
+					"pausedReason": {
+						"type": [
+							"string",
+							"null"
+						],
+						"enum": [
+							"outOfCredits",
+							"budgetReached",
+							null
+						],
+						"description": "Why the series paused itself: `outOfCredits` when the brand's credits ran out, `budgetReached` when it hit its own `creditBudgetMonthly`. It resumes on its own once it can pay again, after a top up, a raised budget, or on the 1st. Null while it runs, or when a person paused it."
 					},
 					"theme": {
 						"type": [
@@ -9056,6 +10036,7 @@
 					"status": {
 						"type": "string",
 						"enum": [
+							"draft",
 							"planned",
 							"generating",
 							"ready",
@@ -9064,8 +10045,10 @@
 							"handedOff",
 							"published",
 							"failed",
+							"missed",
 							"skipped"
-						]
+						],
+						"description": "`missed` is a slot whose time passed while nothing could deliver it, usually because its series was paused; `error` says why. Schedule it again at a new time with `POST /v1/studio-posts/{id}/schedule`, or skip it."
 					},
 					"scheduledFor": {
 						"type": "string",
@@ -9218,6 +10201,369 @@
 						}
 					}
 				]
+			},
+			"StudioPostSummary": {
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"status",
+					"format",
+					"aspectRatio",
+					"seriesId",
+					"seriesName",
+					"scheduledFor",
+					"publishedAt",
+					"accounts",
+					"coverUrl",
+					"slideCount",
+					"durationSeconds",
+					"error",
+					"createdAt",
+					"updatedAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string",
+						"description": "The caption's first line, the idea it was made from, or \"Untitled\" and its format."
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"draft",
+							"planned",
+							"generating",
+							"ready",
+							"held",
+							"publishing",
+							"handedOff",
+							"published",
+							"failed",
+							"missed",
+							"skipped"
+						],
+						"description": "`draft` until it is scheduled; then the same lifecycle as a series slot."
+					},
+					"format": {
+						"type": "string",
+						"enum": [
+							"post",
+							"carousel",
+							"story",
+							"reel"
+						]
+					},
+					"aspectRatio": {
+						"type": "string",
+						"enum": [
+							"square",
+							"portrait",
+							"landscape",
+							"story"
+						]
+					},
+					"seriesId": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "The series it belongs to. Null for a one-off."
+					},
+					"seriesName": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"scheduledFor": {
+						"type": [
+							"string",
+							"null"
+						],
+						"format": "date-time",
+						"description": "When it goes out, or the suggested time on a draft."
+					},
+					"publishedAt": {
+						"type": [
+							"string",
+							"null"
+						],
+						"format": "date-time"
+					},
+					"accounts": {
+						"type": "array",
+						"description": "Where it goes, its own account first: the accounts it names, or its series'. Empty when it has nowhere yet.",
+						"items": {
+							"type": "object",
+							"required": [
+								"id",
+								"platform",
+								"handle"
+							],
+							"properties": {
+								"id": {
+									"type": "string"
+								},
+								"platform": {
+									"type": "string",
+									"enum": [
+										"instagram",
+										"linkedin",
+										"tiktok",
+										"youtube"
+									]
+								},
+								"handle": {
+									"type": "string",
+									"description": "Without the leading @."
+								}
+							}
+						}
+					},
+					"coverUrl": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "The first slide's image, or a clip's cover frame."
+					},
+					"slideCount": {
+						"type": "integer"
+					},
+					"durationSeconds": {
+						"type": [
+							"number",
+							"null"
+						],
+						"description": "A reel's or video story's length."
+					},
+					"error": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "date-time"
+					}
+				}
+			},
+			"StudioPost": {
+				"allOf": [
+					{
+						"$ref": "#/components/schemas/StudioPostSummary"
+					},
+					{
+						"type": "object",
+						"required": [
+							"caption",
+							"hashtags",
+							"idea",
+							"socialAccountIds",
+							"slides"
+						],
+						"properties": {
+							"caption": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"hashtags": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "Without the leading #."
+							},
+							"idea": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "What the first slide was made from."
+							},
+							"socialAccountIds": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "The accounts it names, its own first. Empty sends a series post where its series says."
+							},
+							"slides": {
+								"type": "array",
+								"items": {
+									"$ref": "#/components/schemas/Creation"
+								},
+								"description": "Images and clips in slide order."
+							}
+						}
+					}
+				]
+			},
+			"StudioPostList": {
+				"type": "object",
+				"required": [
+					"data",
+					"total"
+				],
+				"properties": {
+					"data": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/StudioPostSummary"
+						}
+					},
+					"total": {
+						"type": "integer",
+						"description": "Every post that matches, of which `data` holds the first `limit`."
+					}
+				}
+			},
+			"StudioPostInput": {
+				"type": "object",
+				"required": [
+					"format"
+				],
+				"description": "`start` decides which of `assetIds`, `creationIds`, and `templateId` is needed.",
+				"properties": {
+					"format": {
+						"type": "string",
+						"enum": [
+							"post",
+							"carousel",
+							"story",
+							"reel"
+						]
+					},
+					"start": {
+						"type": "string",
+						"enum": [
+							"blank",
+							"upload",
+							"generate",
+							"template",
+							"media"
+						],
+						"default": "blank",
+						"description": "`blank` is one panel in the brand's first colour; `upload` takes `assetIds`; `media` takes `creationIds`; `template` takes `templateId`; `generate` starts with no slides."
+					},
+					"assetIds": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"minItems": 1,
+						"maxItems": 10,
+						"description": "`upload`: the brand's photo or video assets, one slide each, in order. A reel is one video."
+					},
+					"creationIds": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"minItems": 1,
+						"maxItems": 10,
+						"description": "`media`: finished images or clips no other post uses, one slide each, in order. A reel needs a clip."
+					},
+					"templateId": {
+						"type": "string",
+						"description": "`template`: a built-in (`builtin:storyCarousel`) or saved design template."
+					},
+					"seriesId": {
+						"type": "string",
+						"description": "The series it joins. Omitted makes a one-off."
+					},
+					"scheduledFor": {
+						"type": "string",
+						"format": "date-time",
+						"description": "A suggested time. The post stays a draft until it is scheduled."
+					},
+					"caption": {
+						"type": "string",
+						"maxLength": 2200
+					},
+					"hashtags": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"maxItems": 5,
+						"description": "With or without the leading #."
+					},
+					"socialAccountIds": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"maxItems": 10,
+						"description": "Connected Instagram or TikTok accounts that granted publishing, its own first and the rest copies. Omitted on a series post sends it where the series says."
+					}
+				}
+			},
+			"StudioPostPatchInput": {
+				"type": "object",
+				"description": "Any subset of a post's editable fields; omitted fields keep their stored value.",
+				"properties": {
+					"caption": {
+						"type": "string",
+						"maxLength": 2200,
+						"description": "Empty clears it."
+					},
+					"hashtags": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"maxItems": 5,
+						"description": "With or without the leading #."
+					},
+					"socialAccountIds": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"maxItems": 10,
+						"description": "Replaces the accounts it names, its own first. Empty sends a series post where the series says."
+					},
+					"scheduledFor": {
+						"type": [
+							"string",
+							"null"
+						],
+						"format": "date-time",
+						"description": "On a draft, a suggestion; null takes it off. On a scheduled post, when it goes out."
+					},
+					"seriesId": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "Moves it into a series. Null makes it a one-off."
+					},
+					"soundId": {
+						"type": "string",
+						"description": "A library sound for a reel or video story."
+					}
+				}
+			},
+			"StudioPostScheduleInput": {
+				"type": "object",
+				"properties": {
+					"scheduledFor": {
+						"type": "string",
+						"format": "date-time",
+						"description": "When it goes out. Omitted keeps the time the draft suggests."
+					}
+				}
 			},
 			"PostMetrics": {
 				"type": "object",

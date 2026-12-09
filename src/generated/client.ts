@@ -13,7 +13,8 @@ import {
 	MembersResource,
 	PostsResource,
 	SeriesResource,
-	SoundsResource
+	SoundsResource,
+	StudioPostsResource
 } from "./resources";
 
 /** Every resource in the API, one property each. `Topics` extends this with the hand-written helpers. */
@@ -31,4 +32,5 @@ export class GeneratedClient extends CoreClient {
 	readonly posts: PostsResource = new PostsResource(this);
 	readonly series: SeriesResource = new SeriesResource(this);
 	readonly sounds: SoundsResource = new SoundsResource(this);
+	readonly studioPosts: StudioPostsResource = new StudioPostsResource(this);
 }

@@ -52,7 +52,13 @@ import type {
 	Sound,
 	SoundInput,
 	SoundPatchInput,
-	SoundsSearchParams
+	SoundsSearchParams,
+	StudioPost,
+	StudioPostInput,
+	StudioPostPatchInput,
+	StudioPostScheduleInput,
+	StudioPostSummary,
+	StudioPostsListParams
 } from "./types";
 
 export class SeriesItemsResource extends APIResource {
@@ -585,5 +591,79 @@ export class SoundsResource extends APIResource {
 	 */
 	delete(id: string, options?: RequestOptions): APIPromise<void> {
 		return this._client.request<void>("delete", `/v1/sounds/${encodeURIComponent(id)}`, { options });
+	}
+}
+
+export class StudioPostsResource extends APIResource {
+	/**
+	 * List Studio posts.
+	 *
+	 * The posts the brand is making and has made, newest first by default: drafts, one-offs, and series posts that have slides. A series slot still waiting for its images stays in its series' queue. Filter and sort the same way the Studio library does. `total` counts every match; raise `limit` to see more of them.
+	 */
+	list(params?: StudioPostsListParams, options?: RequestOptions): PagePromise<StudioPostSummary> {
+		return this._client.getPage<StudioPostSummary>("/v1/studio-posts", params, options);
+	}
+
+	/**
+	 * Create a post.
+	 *
+	 * Starts a post as a `draft`. Nothing publishes it until it is scheduled. `start` decides its first slides: `blank` (one panel in the brand's first colour; not for a reel), `upload` (`assetIds`: the brand's photos or videos, one slide each, read by the model so each carries an idea), `media` (`creationIds`: finished images or clips no other post uses, one slide each), `template` (`templateId`: a single slide, or cover, beat, and end for a carousel template on a carousel), or `generate` (no slides yet). To post generated images, make them first with `POST /v1/creations`, animate a clip for a reel, then start from `media`. A reel needs one video. `seriesId` puts it in a series, which then decides its accounts unless `socialAccountIds` names its own; without one it is a one-off. `scheduledFor` is only a suggestion on a draft, and a time the series already holds is dropped.
+	 */
+	create(body: StudioPostInput, options?: RequestOptions): APIPromise<StudioPost> {
+		return this._client.request<StudioPost>("post", "/v1/studio-posts", { body, options });
+	}
+
+	/**
+	 * Retrieve a Studio post.
+	 *
+	 * One post with its caption, hashtags, accounts, and slides in order.
+	 */
+	get(id: string, options?: RequestOptions): APIPromise<StudioPost> {
+		return this._client.request<StudioPost>("get", `/v1/studio-posts/${encodeURIComponent(id)}`, { options });
+	}
+
+	/**
+	 * Update a post.
+	 *
+	 * Changes a post's caption, hashtags, accounts, time, series, or a video's sound. Fields you omit keep their stored value. On a draft, `scheduledFor` is a suggestion and `"scheduledFor": null` takes it off. On a scheduled post it moves when the post goes out, to a time in the future, and the post must keep somewhere to go. `"seriesId": null` makes it a one-off. A post that is publishing or live can't change.
+	 */
+	update(id: string, body: StudioPostPatchInput, options?: RequestOptions): APIPromise<StudioPost> {
+		return this._client.request<StudioPost>("patch", `/v1/studio-posts/${encodeURIComponent(id)}`, { body, options });
+	}
+
+	/**
+	 * Delete a post.
+	 *
+	 * Deletes a post that hasn't gone out. Its slides stay in the brand's media. A published post stays, since it is the record of what went out.
+	 */
+	delete(id: string, options?: RequestOptions): APIPromise<void> {
+		return this._client.request<void>("delete", `/v1/studio-posts/${encodeURIComponent(id)}`, { options });
+	}
+
+	/**
+	 * Schedule a post.
+	 *
+	 * Puts a draft in the queue at `scheduledFor`, or at the time it already suggests. A `failed` or `missed` post goes back into the queue the same way, with a fresh set of publish attempts. The time must be in the future. A one-off needs an account in `socialAccountIds`; a series post goes where its series says. A post with slides turns `ready` and publishes at its time: a carousel needs at least two, a reel a finished clip, and TikTok takes no stories. A series post with no slides yet turns `planned`, and the series makes its images. Send `{}` to keep the suggested time.
+	 */
+	schedule(id: string, body: StudioPostScheduleInput, options?: RequestOptions): APIPromise<StudioPost> {
+		return this._client.request<StudioPost>("post", `/v1/studio-posts/${encodeURIComponent(id)}/schedule`, { body, options });
+	}
+
+	/**
+	 * Unschedule a post.
+	 *
+	 * Takes a post out of the queue and back to drafts. Its time stays as the suggestion for when it is scheduled again. A post that is publishing or live can't come back.
+	 */
+	unschedule(id: string, options?: RequestOptions): APIPromise<StudioPost> {
+		return this._client.request<StudioPost>("post", `/v1/studio-posts/${encodeURIComponent(id)}/unschedule`, { options });
+	}
+
+	/**
+	 * Duplicate a post.
+	 *
+	 * Copies a post into a new draft with the same caption, hashtags, accounts, and series, and its own copy of every slide, so editing one never changes the other. The copy has no time and costs no credits.
+	 */
+	duplicate(id: string, options?: RequestOptions): APIPromise<StudioPost> {
+		return this._client.request<StudioPost>("post", `/v1/studio-posts/${encodeURIComponent(id)}/duplicate`, { options });
 	}
 }
