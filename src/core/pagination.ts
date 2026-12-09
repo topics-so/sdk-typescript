@@ -43,14 +43,9 @@ export class Page<T> implements AsyncIterable<T> {
 	}
 
 	async *[Symbol.asyncIterator](): AsyncIterator<T> {
-		let page: Page<T> = this;
-		while (true) {
-			yield* page.data;
-			if (!page.hasNextPage()) {
-				return;
-			}
-
-			page = await page.nextPage();
+		yield* this.data;
+		if (this.hasNextPage()) {
+			yield* await this.nextPage();
 		}
 	}
 }
