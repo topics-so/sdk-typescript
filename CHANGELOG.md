@@ -1,5 +1,19 @@
 # @topics-so/sdk
 
+## 0.5.0
+
+### Minor Changes
+
+- c6b3119: A series now carries `pausedReason` and `pausedAt`. A series that runs out of credits or reaches its monthly budget pauses itself with `outOfCredits` or `budgetReached`, and resumes on its own once it can pay again.
+
+  A post whose time passed while nothing could send it is now `missed`. `topics.studioPosts.list({ status: "needsYou" })` lists the posts that wait on a person, and `topics.studioPosts.schedule(id, body)` puts a failed or missed post back in the queue.
+
+- c6b3119: `topics.studioPosts.create(body)` starts a draft post, on its own or in a series, and `topics.studioPosts.schedule(id, body)` puts it in the queue. `list`, `get`, `update`, `delete`, `unschedule`, and `duplicate` manage the rest.
+
+### Patch Changes
+
+- 96652f3: `for await` over a list result still walks every page in order; the iterator now delegates to the next page instead of looping in place.
+
 ## 0.4.0
 
 ### Minor Changes
