@@ -431,6 +431,9 @@ Every method below links to its full reference, with parameters, responses, and 
 | `rewriteCaption(seriesId, itemId)` | [Rewrite a slot's caption](https://topics.so/docs/api#rewrite-item-caption) |
 | `publish(seriesId, itemId)` | [Publish a slot now](https://topics.so/docs/api#publish-item) |
 | `markPosted(seriesId, itemId, body)` | [Mark a hand-off as posted](https://topics.so/docs/api#mark-item-posted) |
+| `getTiktokOptions(seriesId, itemId)` | [Get a slot's TikTok post options](https://topics.so/docs/api#get-tiktok-post-options) |
+| `postToTiktok(seriesId, itemId, body)` | [Post a slot to TikTok](https://topics.so/docs/api#post-item-to-tiktok) |
+| `getTiktokStatus(seriesId, itemId)` | [Get a TikTok post's status](https://topics.so/docs/api#get-tiktok-post-status) |
 
 ### `topics.studioPosts`
 

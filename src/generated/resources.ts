@@ -58,7 +58,10 @@ import type {
 	StudioPostPatchInput,
 	StudioPostScheduleInput,
 	StudioPostSummary,
-	StudioPostsListParams
+	StudioPostsListParams,
+	TiktokPostInput,
+	TiktokPostOptions,
+	TiktokPostStatus
 } from "./types";
 
 export class SeriesItemsResource extends APIResource {
@@ -124,7 +127,7 @@ export class SeriesItemsResource extends APIResource {
 	/**
 	 * Publish a slot now.
 	 *
-	 * Delivers a ready or held slot to the series' account and its cross-posts immediately instead of waiting for its scheduled time, as a feed post, carousel, story, or reel per its format. A series on `handoff` hands the slot over instead (a TikTok draft, or the Instagram hand-off message) and the slot turns `handedOff`. A reel's Instagram sound is attached by id when the account is connected through Facebook Login; otherwise it posts with the clip's own audio. One of the endpoints behind `publishWrite`, with marking a hand-off posted and pausing or resuming a series.
+	 * Delivers a ready or held slot to the series' account and its cross-posts immediately instead of waiting for its scheduled time, as a feed post, carousel, story, or reel per its format. A series on `handoff` hands the slot over instead (a TikTok draft, or the Instagram hand-off message) and the slot turns `handedOff`. A slot that posts straight to TikTok is refused with 409: post it with `POST /v1/series/{id}/items/{itemId}/tiktok`, which takes the settings TikTok requires for each post. A reel's Instagram sound is attached by id when the account is connected through Facebook Login; otherwise it posts with the clip's own audio. One of the endpoints behind `publishWrite`, with marking a hand-off posted and pausing or resuming a series.
 	 */
 	publish(seriesId: string, itemId: string, options?: RequestOptions): APIPromise<void> {
 		return this._client.request<void>("post", `/v1/series/${encodeURIComponent(seriesId)}/items/${encodeURIComponent(itemId)}/publish`, { options });
@@ -140,6 +143,42 @@ export class SeriesItemsResource extends APIResource {
 			body,
 			options
 		});
+	}
+
+	/**
+	 * Get a slot's TikTok post options.
+	 *
+	 * What the slot's TikTok account allows on a direct post right now, read live from TikTok, and the post as it will go out. Show `creator.nickname`, and offer only `creator.privacyOptions`; an interaction the account has off can't be turned on. `problem` says why the post can't go as it is, such as a video longer than `creator.maxVideoSeconds`. Answers 503 when TikTok says the account can't post right now. TikTok requires this check before every `POST` to the same path.
+	 */
+	getTiktokOptions(seriesId: string, itemId: string, options?: RequestOptions): APIPromise<TiktokPostOptions> {
+		return this._client.request<TiktokPostOptions>("get", `/v1/series/${encodeURIComponent(seriesId)}/items/${encodeURIComponent(itemId)}/tiktok`, {
+			options
+		});
+	}
+
+	/**
+	 * Post a slot to TikTok.
+	 *
+	 * Posts a ready, held, or `awaitingApproval` slot straight to its TikTok account with the settings chosen for this post. TikTok's sharing rules leave every setting to the person posting, so each one is required and none has a default: who can see it, each interaction, and whether it promotes your own business (`brandOrganic`) or a third party (`brandContent`). By posting, you agree to TikTok's Music Usage Confirmation, and to its Branded Content Policy when `brandContent` is true. TikTok finishes the post after this returns, which can take a few minutes; follow it with `GET /v1/series/{id}/items/{itemId}/tiktok/status`.
+	 */
+	postToTiktok(seriesId: string, itemId: string, body: TiktokPostInput, options?: RequestOptions): APIPromise<TiktokPostStatus> {
+		return this._client.request<TiktokPostStatus>("post", `/v1/series/${encodeURIComponent(seriesId)}/items/${encodeURIComponent(itemId)}/tiktok`, {
+			body,
+			options
+		});
+	}
+
+	/**
+	 * Get a TikTok post's status.
+	 *
+	 * Where a post sent with `POST /v1/series/{id}/items/{itemId}/tiktok` has got to: `processing` until it is on the profile (`posted`) or TikTok turned it down (`failed`, with its reason). Check every few seconds at most; TikTok limits how often it can be asked.
+	 */
+	getTiktokStatus(seriesId: string, itemId: string, options?: RequestOptions): APIPromise<TiktokPostStatus> {
+		return this._client.request<TiktokPostStatus>(
+			"get",
+			`/v1/series/${encodeURIComponent(seriesId)}/items/${encodeURIComponent(itemId)}/tiktok/status`,
+			{ options }
+		);
 	}
 }
 
@@ -504,7 +543,7 @@ export class SeriesResource extends APIResource {
 	/**
 	 * Create a series.
 	 *
-	 * A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram, Facebook, TikTok, or YouTube account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs the `tiktok` settings and TikTok's approval of the app. YouTube takes reels only, uploaded as public Shorts with the clip's own audio, and `youtubeMadeForKids` sets their audience. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.
+	 * A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram, Facebook, TikTok, or YouTube account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs TikTok's approval of the app, and each slot then waits as `awaitingApproval` until someone posts it through `POST /v1/series/{id}/items/{itemId}/tiktok` with its own settings. YouTube takes reels only, uploaded as public Shorts with the clip's own audio, and `youtubeMadeForKids` sets their audience. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.
 	 */
 	create(body: SeriesInput, options?: RequestOptions): APIPromise<Series> {
 		return this._client.request<Series>("post", "/v1/series", { body, options });

@@ -487,7 +487,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Create a series
-		 * @description A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram, Facebook, TikTok, or YouTube account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs the `tiktok` settings and TikTok's approval of the app. YouTube takes reels only, uploaded as public Shorts with the clip's own audio, and `youtubeMadeForKids` sets their audience. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.
+		 * @description A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram, Facebook, TikTok, or YouTube account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs TikTok's approval of the app, and each slot then waits as `awaitingApproval` until someone posts it through `POST /v1/series/{id}/items/{itemId}/tiktok` with its own settings. YouTube takes reels only, uploaded as public Shorts with the clip's own audio, and `youtubeMadeForKids` sets their audience. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.
 		 */
 		post: operations["create-series"];
 		delete?: never;
@@ -659,7 +659,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Publish a slot now
-		 * @description Delivers a ready or held slot to the series' account and its cross-posts immediately instead of waiting for its scheduled time, as a feed post, carousel, story, or reel per its format. A series on `handoff` hands the slot over instead (a TikTok draft, or the Instagram hand-off message) and the slot turns `handedOff`. A reel's Instagram sound is attached by id when the account is connected through Facebook Login; otherwise it posts with the clip's own audio. One of the endpoints behind `publishWrite`, with marking a hand-off posted and pausing or resuming a series.
+		 * @description Delivers a ready or held slot to the series' account and its cross-posts immediately instead of waiting for its scheduled time, as a feed post, carousel, story, or reel per its format. A series on `handoff` hands the slot over instead (a TikTok draft, or the Instagram hand-off message) and the slot turns `handedOff`. A slot that posts straight to TikTok is refused with 409: post it with `POST /v1/series/{id}/items/{itemId}/tiktok`, which takes the settings TikTok requires for each post. A reel's Instagram sound is attached by id when the account is connected through Facebook Login; otherwise it posts with the clip's own audio. One of the endpoints behind `publishWrite`, with marking a hand-off posted and pausing or resuming a series.
 		 */
 		post: operations["publish-item"];
 		delete?: never;
@@ -682,6 +682,50 @@ export interface paths {
 		 * @description Closes a `handedOff` slot once the operator has posted it. `postId` (from `GET /v1/posts`) joins the slot to that post, so it is scored like one that published itself; the post's account decides whether it settles the series' own delivery or one of its cross-posts. Without `postId` the slot is only marked done. Ingestion usually makes this join on its own from the caption; this is for the posts it couldn't place.
 		 */
 		post: operations["mark-item-posted"];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/v1/series/{id}/items/{itemId}/tiktok": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get a slot's TikTok post options
+		 * @description What the slot's TikTok account allows on a direct post right now, read live from TikTok, and the post as it will go out. Show `creator.nickname`, and offer only `creator.privacyOptions`; an interaction the account has off can't be turned on. `problem` says why the post can't go as it is, such as a video longer than `creator.maxVideoSeconds`. Answers 503 when TikTok says the account can't post right now. TikTok requires this check before every `POST` to the same path.
+		 */
+		get: operations["get-tiktok-post-options"];
+		put?: never;
+		/**
+		 * Post a slot to TikTok
+		 * @description Posts a ready, held, or `awaitingApproval` slot straight to its TikTok account with the settings chosen for this post. TikTok's sharing rules leave every setting to the person posting, so each one is required and none has a default: who can see it, each interaction, and whether it promotes your own business (`brandOrganic`) or a third party (`brandContent`). By posting, you agree to TikTok's Music Usage Confirmation, and to its Branded Content Policy when `brandContent` is true. TikTok finishes the post after this returns, which can take a few minutes; follow it with `GET /v1/series/{id}/items/{itemId}/tiktok/status`.
+		 */
+		post: operations["post-item-to-tiktok"];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/v1/series/{id}/items/{itemId}/tiktok/status": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get a TikTok post's status
+		 * @description Where a post sent with `POST /v1/series/{id}/items/{itemId}/tiktok` has got to: `processing` until it is on the profile (`posted`) or TikTok turned it down (`failed`, with its reason). Check every few seconds at most; TikTok limits how often it can be asked.
+		 */
+		get: operations["get-tiktok-post-status"];
+		put?: never;
+		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1599,6 +1643,7 @@ export interface components {
 			/** @enum {string} */
 			delivery: "auto" | "handoff";
 			crosspostAccountIds: string[];
+			/** @description No longer used; each direct TikTok post takes its own settings. */
 			tiktok: components["schemas"]["TiktokSettings"] | null;
 			/** @description YouTube's audience setting for every upload. */
 			youtubeMadeForKids: boolean;
@@ -1661,7 +1706,7 @@ export interface components {
 			delivery?: "auto" | "handoff";
 			/** @description Other connected accounts each slot is also sent to, after the series' own. Stories are never sent on. */
 			crosspostAccountIds?: string[];
-			/** @description Settings for posting straight to TikTok. Null sends TikTok drafts, which set all of this in the app. */
+			/** @description No longer used. TikTok requires each direct post's settings to be chosen for that post, so they are sent with `POST /v1/series/{id}/items/{itemId}/tiktok`. */
 			tiktok?: components["schemas"]["TiktokSettings"] | null;
 			/** @description YouTube's audience setting, sent with every upload. True marks the videos as made for children, which turns off their comments. A new series is not for children. */
 			youtubeMadeForKids?: boolean;
@@ -1733,7 +1778,7 @@ export interface components {
 			delivery?: "auto" | "handoff";
 			/** @description Other connected accounts each slot is also sent to, after the series' own. Stories are never sent on. */
 			crosspostAccountIds?: string[];
-			/** @description Settings for posting straight to TikTok. Null sends TikTok drafts, which set all of this in the app. */
+			/** @description No longer used. TikTok requires each direct post's settings to be chosen for that post, so they are sent with `POST /v1/series/{id}/items/{itemId}/tiktok`. */
 			tiktok?: components["schemas"]["TiktokSettings"] | null;
 			/** @description YouTube's audience setting, sent with every upload. True marks the videos as made for children, which turns off their comments. A new series is not for children. */
 			youtubeMadeForKids?: boolean;
@@ -1757,6 +1802,45 @@ export interface components {
 			 */
 			videoModel?: "" | "klingai:kling-v2.6-i2v" | "klingai:kling-v3.0-i2v";
 			active?: boolean;
+		};
+		TiktokPostOptions: {
+			/** @description What the TikTok account allows on a direct post right now, read live from TikTok. */
+			creator: {
+				username: string;
+				/** @description The name to show the person posting. */
+				nickname: string;
+				/** @description The audiences this account can post to; `privacy` must be one of them. */
+				privacyOptions: ("everyone" | "friends" | "followers" | "onlyMe")[];
+				/** @description Comments are off on the account, so `allowComments` is ignored. */
+				commentsOff: boolean;
+				/** @description Duets are off on the account, so `allowDuet` is ignored. */
+				duetOff: boolean;
+				/** @description Stitches are off on the account, so `allowStitch` is ignored. */
+				stitchOff: boolean;
+				/** @description The longest video the account may post. */
+				maxVideoSeconds: number | null;
+			};
+			/** @description The post as it will go out. */
+			post: {
+				/** @enum {string} */
+				kind: "video" | "photo";
+				videoUrl: string | null;
+				coverUrl: string | null;
+				imageUrls: string[];
+				durationSeconds: number | null;
+				/** @description The slot's caption and hashtags, which `caption` in the post body may replace. */
+				caption: string;
+				/** @description TikTok labels the post as AI-generated. */
+				aiGenerated: boolean;
+			};
+			/** @description Why the post can't go to this account as it is, or null when it can. */
+			problem: string | null;
+		};
+		TiktokPostStatus: {
+			/** @enum {string} */
+			state: "processing" | "posted" | "failed";
+			/** @description Why TikTok turned the post down, when it did. */
+			error: string | null;
 		};
 		ItemCaption: {
 			id: string;
@@ -1835,6 +1919,25 @@ export interface components {
 			/** @description The post promotes the account's own business. */
 			brandOrganic: boolean;
 		};
+		TiktokPostInput: {
+			/**
+			 * @description Who can see the post: one of the account's `privacyOptions`. Branded content can't be `onlyMe`.
+			 * @enum {string}
+			 */
+			privacy: "everyone" | "friends" | "followers" | "onlyMe";
+			/** @description Ignored when the account has comments off. */
+			allowComments: boolean;
+			/** @description Ignored on a photo post, and when the account has duets off. */
+			allowDuet: boolean;
+			/** @description Ignored on a photo post, and when the account has stitches off. */
+			allowStitch: boolean;
+			/** @description A paid partnership promoting a third party. TikTok labels it 'Paid partnership'. */
+			brandContent: boolean;
+			/** @description It promotes the account's own business. TikTok labels it 'Promotional content'. */
+			brandOrganic: boolean;
+			/** @description The caption as it goes out, hashtags included. Omitted posts the slot's own caption and hashtags. */
+			caption?: string;
+		};
 		SeriesItemPostedInput: {
 			/** @description The ingested post that came of the hand-off, from `GET /v1/posts`. */
 			postId?: string;
@@ -1844,10 +1947,22 @@ export interface components {
 		SeriesItem: {
 			id: string;
 			/**
-			 * @description `missed` is a slot whose time passed while nothing could deliver it, usually because its series was paused; `error` says why. Schedule it again at a new time with `POST /v1/studio-posts/{id}/schedule`, or skip it.
+			 * @description `missed` is a slot whose time passed while nothing could deliver it, usually because its series was paused; `error` says why. Schedule it again at a new time with `POST /v1/studio-posts/{id}/schedule`, or skip it. `awaitingApproval` is a slot due on TikTok that goes out once someone posts it with `POST /v1/series/{id}/items/{itemId}/tiktok`.
 			 * @enum {string}
 			 */
-			status: "draft" | "planned" | "generating" | "ready" | "held" | "publishing" | "handedOff" | "published" | "failed" | "missed" | "skipped";
+			status:
+				| "draft"
+				| "planned"
+				| "generating"
+				| "ready"
+				| "held"
+				| "awaitingApproval"
+				| "publishing"
+				| "handedOff"
+				| "published"
+				| "failed"
+				| "missed"
+				| "skipped";
 			/** Format: date-time */
 			scheduledFor: string;
 			/** @enum {string} */
@@ -1902,7 +2017,19 @@ export interface components {
 			 * @description `draft` until it is scheduled; then the same lifecycle as a series slot.
 			 * @enum {string}
 			 */
-			status: "draft" | "planned" | "generating" | "ready" | "held" | "publishing" | "handedOff" | "published" | "failed" | "missed" | "skipped";
+			status:
+				| "draft"
+				| "planned"
+				| "generating"
+				| "ready"
+				| "held"
+				| "awaitingApproval"
+				| "publishing"
+				| "handedOff"
+				| "published"
+				| "failed"
+				| "missed"
+				| "skipped";
 			/** @enum {string} */
 			format: "post" | "carousel" | "story" | "reel";
 			/** @enum {string} */
@@ -4359,12 +4486,154 @@ export interface operations {
 			503: components["responses"]["503"];
 		};
 	};
+	"get-tiktok-post-options": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The series id. */
+				id: string;
+				/** @description The slot id. */
+				itemId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Get a slot's TikTok post options */
+			200: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["TiktokPostOptions"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"post-item-to-tiktok": {
+		parameters: {
+			query?: never;
+			header?: {
+				/** @description Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`). */
+				"Idempotency-Key"?: string;
+			};
+			path: {
+				/** @description The series id. */
+				id: string;
+				/** @description The slot id. */
+				itemId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": components["schemas"]["TiktokPostInput"];
+			};
+		};
+		responses: {
+			/** @description Post a slot to TikTok */
+			202: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["TiktokPostStatus"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
+	"get-tiktok-post-status": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The series id. */
+				id: string;
+				/** @description The slot id. */
+				itemId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Get a TikTok post's status */
+			200: {
+				headers: {
+					/** @description Requests allowed in one second. */
+					"X-RateLimit-Limit"?: number;
+					/** @description Requests left in the current second. */
+					"X-RateLimit-Remaining"?: number;
+					/** @description Unix time, in seconds, when the current window resets. */
+					"X-RateLimit-Reset"?: number;
+					/** @description Requests allowed this calendar month. */
+					"X-Quota-Limit"?: number;
+					/** @description Requests left this calendar month. */
+					"X-Quota-Remaining"?: number;
+					/** @description Identifies this request. Quote it when you contact support. */
+					"X-Request-Id"?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["TiktokPostStatus"];
+				};
+			};
+			400: components["responses"]["400"];
+			401: components["responses"]["401"];
+			402: components["responses"]["402"];
+			403: components["responses"]["403"];
+			404: components["responses"]["404"];
+			409: components["responses"]["409"];
+			429: components["responses"]["429"];
+			503: components["responses"]["503"];
+		};
+	};
 	"list-studio-posts": {
 		parameters: {
 			query?: {
 				/** @description Search captions and ideas. */
 				q?: string;
-				/** @description `drafts`, `scheduled` (everything queued or on its way out), `posted`, or `needsYou` (failed, missed, held for review, or handed off and not yet posted). */
+				/** @description `drafts`, `scheduled` (everything queued or on its way out), `posted`, or `needsYou` (failed, missed, held for review, waiting for TikTok approval, or handed off and not yet posted). */
 				status?: "all" | "drafts" | "scheduled" | "posted" | "needsYou";
 				/** @description Restrict to one format. */
 				format?: "all" | "post" | "carousel" | "reel" | "story";

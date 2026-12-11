@@ -75,6 +75,9 @@ export type StudioPostPatchInput = components["schemas"]["StudioPostPatchInput"]
 export type StudioPostScheduleInput = components["schemas"]["StudioPostScheduleInput"];
 export type StudioPostSummary = components["schemas"]["StudioPostSummary"];
 export type TextLayer = components["schemas"]["TextLayer"];
+export type TiktokPostInput = components["schemas"]["TiktokPostInput"];
+export type TiktokPostOptions = components["schemas"]["TiktokPostOptions"];
+export type TiktokPostStatus = components["schemas"]["TiktokPostStatus"];
 export type TiktokSettings = components["schemas"]["TiktokSettings"];
 
 export type AssetsListParams = NonNullable<operations["list-assets"]["parameters"]["query"]>;

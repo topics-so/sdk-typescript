@@ -3801,7 +3801,7 @@
 					"series"
 				],
 				"summary": "Create a series",
-				"description": "A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram, Facebook, TikTok, or YouTube account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs the `tiktok` settings and TikTok's approval of the app. YouTube takes reels only, uploaded as public Shorts with the clip's own audio, and `youtubeMadeForKids` sets their audience. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.",
+				"description": "A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram, Facebook, TikTok, or YouTube account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs TikTok's approval of the app, and each slot then waits as `awaitingApproval` until someone posts it through `POST /v1/series/{id}/items/{itemId}/tiktok` with its own settings. YouTube takes reels only, uploaded as public Shorts with the clip's own audio, and `youtubeMadeForKids` sets their audience. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.",
 				"security": [
 					{
 						"bearerAuth": []
@@ -5058,7 +5058,7 @@
 					"series"
 				],
 				"summary": "Publish a slot now",
-				"description": "Delivers a ready or held slot to the series' account and its cross-posts immediately instead of waiting for its scheduled time, as a feed post, carousel, story, or reel per its format. A series on `handoff` hands the slot over instead (a TikTok draft, or the Instagram hand-off message) and the slot turns `handedOff`. A reel's Instagram sound is attached by id when the account is connected through Facebook Login; otherwise it posts with the clip's own audio. One of the endpoints behind `publishWrite`, with marking a hand-off posted and pausing or resuming a series.",
+				"description": "Delivers a ready or held slot to the series' account and its cross-posts immediately instead of waiting for its scheduled time, as a feed post, carousel, story, or reel per its format. A series on `handoff` hands the slot over instead (a TikTok draft, or the Instagram hand-off message) and the slot turns `handedOff`. A slot that posts straight to TikTok is refused with 409: post it with `POST /v1/series/{id}/items/{itemId}/tiktok`, which takes the settings TikTok requires for each post. A reel's Instagram sound is attached by id when the account is connected through Facebook Login; otherwise it posts with the clip's own audio. One of the endpoints behind `publishWrite`, with marking a hand-off posted and pausing or resuming a series.",
 				"security": [
 					{
 						"bearerAuth": []
@@ -5302,6 +5302,366 @@
 				}
 			}
 		},
+		"/v1/series/{id}/items/{itemId}/tiktok": {
+			"get": {
+				"operationId": "get-tiktok-post-options",
+				"tags": [
+					"series"
+				],
+				"summary": "Get a slot's TikTok post options",
+				"description": "What the slot's TikTok account allows on a direct post right now, read live from TikTok, and the post as it will go out. Show `creator.nickname`, and offer only `creator.privacyOptions`; an interaction the account has off can't be turned on. `problem` says why the post can't go as it is, such as a video longer than `creator.maxVideoSeconds`. Answers 503 when TikTok says the account can't post right now. TikTok requires this check before every `POST` to the same path.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"publishWrite"
+				],
+				"x-sdk-resource": "series.items",
+				"x-sdk-method": "getTiktokOptions",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The series id.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "itemId",
+						"in": "path",
+						"required": true,
+						"description": "The slot id.",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Get a slot's TikTok post options",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TiktokPostOptions"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			},
+			"post": {
+				"operationId": "post-item-to-tiktok",
+				"tags": [
+					"series"
+				],
+				"summary": "Post a slot to TikTok",
+				"description": "Posts a ready, held, or `awaitingApproval` slot straight to its TikTok account with the settings chosen for this post. TikTok's sharing rules leave every setting to the person posting, so each one is required and none has a default: who can see it, each interaction, and whether it promotes your own business (`brandOrganic`) or a third party (`brandContent`). By posting, you agree to TikTok's Music Usage Confirmation, and to its Branded Content Policy when `brandContent` is true. TikTok finishes the post after this returns, which can take a few minutes; follow it with `GET /v1/series/{id}/items/{itemId}/tiktok/status`.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"publishWrite"
+				],
+				"x-sdk-resource": "series.items",
+				"x-sdk-method": "postToTiktok",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The series id.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "itemId",
+						"in": "path",
+						"required": true,
+						"description": "The slot id.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "Idempotency-Key",
+						"in": "header",
+						"required": false,
+						"description": "Any unique string up to 200 characters. A retry with the same key and body replays the first response instead of running again, for 24 hours. The same key with a different body is a `409`, as is a retry while the first request is still running (with `Retry-After`).",
+						"schema": {
+							"type": "string",
+							"maxLength": 200
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/TiktokPostInput"
+							}
+						}
+					}
+				},
+				"responses": {
+					"202": {
+						"description": "Post a slot to TikTok",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TiktokPostStatus"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			}
+		},
+		"/v1/series/{id}/items/{itemId}/tiktok/status": {
+			"get": {
+				"operationId": "get-tiktok-post-status",
+				"tags": [
+					"series"
+				],
+				"summary": "Get a TikTok post's status",
+				"description": "Where a post sent with `POST /v1/series/{id}/items/{itemId}/tiktok` has got to: `processing` until it is on the profile (`posted`) or TikTok turned it down (`failed`, with its reason). Check every few seconds at most; TikTok limits how often it can be asked.",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"x-scopes": [
+					"publishWrite"
+				],
+				"x-sdk-resource": "series.items",
+				"x-sdk-method": "getTiktokStatus",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The series id.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "itemId",
+						"in": "path",
+						"required": true,
+						"description": "The slot id.",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Get a TikTok post's status",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"description": "Requests allowed in one second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "Requests left in the current second.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix time, in seconds, when the current window resets.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Limit": {
+								"description": "Requests allowed this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Quota-Remaining": {
+								"description": "Requests left this calendar month.",
+								"schema": {
+									"type": "integer"
+								}
+							},
+							"X-Request-Id": {
+								"description": "Identifies this request. Quote it when you contact support.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TiktokPostStatus"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/400"
+					},
+					"401": {
+						"$ref": "#/components/responses/401"
+					},
+					"402": {
+						"$ref": "#/components/responses/402"
+					},
+					"403": {
+						"$ref": "#/components/responses/403"
+					},
+					"404": {
+						"$ref": "#/components/responses/404"
+					},
+					"409": {
+						"$ref": "#/components/responses/409"
+					},
+					"429": {
+						"$ref": "#/components/responses/429"
+					},
+					"503": {
+						"$ref": "#/components/responses/503"
+					}
+				}
+			}
+		},
 		"/v1/studio-posts": {
 			"get": {
 				"operationId": "list-studio-posts",
@@ -5334,7 +5694,7 @@
 						"name": "status",
 						"in": "query",
 						"required": false,
-						"description": "`drafts`, `scheduled` (everything queued or on its way out), `posted`, or `needsYou` (failed, missed, held for review, or handed off and not yet posted).",
+						"description": "`drafts`, `scheduled` (everything queued or on its way out), `posted`, or `needsYou` (failed, missed, held for review, waiting for TikTok approval, or handed off and not yet posted).",
 						"schema": {
 							"type": "string",
 							"enum": [
@@ -9354,7 +9714,8 @@
 							{
 								"type": "null"
 							}
-						]
+						],
+						"description": "No longer used; each direct TikTok post takes its own settings."
 					},
 					"youtubeMadeForKids": {
 						"type": "boolean",
@@ -9562,7 +9923,7 @@
 								"type": "null"
 							}
 						],
-						"description": "Settings for posting straight to TikTok. Null sends TikTok drafts, which set all of this in the app."
+						"description": "No longer used. TikTok requires each direct post's settings to be chosen for that post, so they are sent with `POST /v1/series/{id}/items/{itemId}/tiktok`."
 					},
 					"youtubeMadeForKids": {
 						"type": "boolean",
@@ -9769,7 +10130,7 @@
 								"type": "null"
 							}
 						],
-						"description": "Settings for posting straight to TikTok. Null sends TikTok drafts, which set all of this in the app."
+						"description": "No longer used. TikTok requires each direct post's settings to be chosen for that post, so they are sent with `POST /v1/series/{id}/items/{itemId}/tiktok`."
 					},
 					"youtubeMadeForKids": {
 						"type": "boolean",
@@ -9825,6 +10186,155 @@
 					},
 					"active": {
 						"type": "boolean"
+					}
+				}
+			},
+			"TiktokPostOptions": {
+				"type": "object",
+				"required": [
+					"creator",
+					"post",
+					"problem"
+				],
+				"properties": {
+					"creator": {
+						"type": "object",
+						"description": "What the TikTok account allows on a direct post right now, read live from TikTok.",
+						"required": [
+							"username",
+							"nickname",
+							"privacyOptions",
+							"commentsOff",
+							"duetOff",
+							"stitchOff",
+							"maxVideoSeconds"
+						],
+						"properties": {
+							"username": {
+								"type": "string"
+							},
+							"nickname": {
+								"type": "string",
+								"description": "The name to show the person posting."
+							},
+							"privacyOptions": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"enum": [
+										"everyone",
+										"friends",
+										"followers",
+										"onlyMe"
+									]
+								},
+								"description": "The audiences this account can post to; `privacy` must be one of them."
+							},
+							"commentsOff": {
+								"type": "boolean",
+								"description": "Comments are off on the account, so `allowComments` is ignored."
+							},
+							"duetOff": {
+								"type": "boolean",
+								"description": "Duets are off on the account, so `allowDuet` is ignored."
+							},
+							"stitchOff": {
+								"type": "boolean",
+								"description": "Stitches are off on the account, so `allowStitch` is ignored."
+							},
+							"maxVideoSeconds": {
+								"type": [
+									"integer",
+									"null"
+								],
+								"description": "The longest video the account may post."
+							}
+						}
+					},
+					"post": {
+						"type": "object",
+						"description": "The post as it will go out.",
+						"required": [
+							"kind",
+							"videoUrl",
+							"coverUrl",
+							"imageUrls",
+							"durationSeconds",
+							"caption",
+							"aiGenerated"
+						],
+						"properties": {
+							"kind": {
+								"type": "string",
+								"enum": [
+									"video",
+									"photo"
+								]
+							},
+							"videoUrl": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"coverUrl": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"imageUrls": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							},
+							"durationSeconds": {
+								"type": [
+									"number",
+									"null"
+								]
+							},
+							"caption": {
+								"type": "string",
+								"description": "The slot's caption and hashtags, which `caption` in the post body may replace."
+							},
+							"aiGenerated": {
+								"type": "boolean",
+								"description": "TikTok labels the post as AI-generated."
+							}
+						}
+					},
+					"problem": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "Why the post can't go to this account as it is, or null when it can."
+					}
+				}
+			},
+			"TiktokPostStatus": {
+				"type": "object",
+				"required": [
+					"state",
+					"error"
+				],
+				"properties": {
+					"state": {
+						"type": "string",
+						"enum": [
+							"processing",
+							"posted",
+							"failed"
+						]
+					},
+					"error": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "Why TikTok turned the post down, when it did."
 					}
 				}
 			},
@@ -10012,6 +10522,54 @@
 					}
 				}
 			},
+			"TiktokPostInput": {
+				"type": "object",
+				"required": [
+					"privacy",
+					"allowComments",
+					"allowDuet",
+					"allowStitch",
+					"brandContent",
+					"brandOrganic"
+				],
+				"properties": {
+					"privacy": {
+						"type": "string",
+						"enum": [
+							"everyone",
+							"friends",
+							"followers",
+							"onlyMe"
+						],
+						"description": "Who can see the post: one of the account's `privacyOptions`. Branded content can't be `onlyMe`."
+					},
+					"allowComments": {
+						"type": "boolean",
+						"description": "Ignored when the account has comments off."
+					},
+					"allowDuet": {
+						"type": "boolean",
+						"description": "Ignored on a photo post, and when the account has duets off."
+					},
+					"allowStitch": {
+						"type": "boolean",
+						"description": "Ignored on a photo post, and when the account has stitches off."
+					},
+					"brandContent": {
+						"type": "boolean",
+						"description": "A paid partnership promoting a third party. TikTok labels it 'Paid partnership'."
+					},
+					"brandOrganic": {
+						"type": "boolean",
+						"description": "It promotes the account's own business. TikTok labels it 'Promotional content'."
+					},
+					"caption": {
+						"type": "string",
+						"maxLength": 2200,
+						"description": "The caption as it goes out, hashtags included. Omitted posts the slot's own caption and hashtags."
+					}
+				}
+			},
 			"SeriesItemPostedInput": {
 				"type": "object",
 				"properties": {
@@ -10055,6 +10613,7 @@
 							"generating",
 							"ready",
 							"held",
+							"awaitingApproval",
 							"publishing",
 							"handedOff",
 							"published",
@@ -10062,7 +10621,7 @@
 							"missed",
 							"skipped"
 						],
-						"description": "`missed` is a slot whose time passed while nothing could deliver it, usually because its series was paused; `error` says why. Schedule it again at a new time with `POST /v1/studio-posts/{id}/schedule`, or skip it."
+						"description": "`missed` is a slot whose time passed while nothing could deliver it, usually because its series was paused; `error` says why. Schedule it again at a new time with `POST /v1/studio-posts/{id}/schedule`, or skip it. `awaitingApproval` is a slot due on TikTok that goes out once someone posts it with `POST /v1/series/{id}/items/{itemId}/tiktok`."
 					},
 					"scheduledFor": {
 						"type": "string",
@@ -10252,6 +10811,7 @@
 							"generating",
 							"ready",
 							"held",
+							"awaitingApproval",
 							"publishing",
 							"handedOff",
 							"published",
