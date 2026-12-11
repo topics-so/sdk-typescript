@@ -1,5 +1,13 @@
 # @topics-so/sdk
 
+## 0.6.0
+
+### Minor Changes
+
+- edabf9d: Accounts and posts can now have the platform `facebook`. A connected Facebook Page reports posts and metrics like the other platforms, and `topics.series.create`, `topics.series.update` and `topics.series.items.publish` can deliver to it.
+- ea81ddc: `topics.series.items.getTiktokOptions(seriesId, itemId)` reads what a slot's TikTok account allows right now, `topics.series.items.postToTiktok(seriesId, itemId, body)` posts the slot there with the privacy, interactions and disclosure chosen for that post, and `topics.series.items.getTiktokStatus(seriesId, itemId)` follows it until it is live. A slot due on a TikTok series that posts directly now waits as `awaitingApproval` until it is posted this way.
+- c625ec2: A series can now publish to a connected YouTube channel, uploading its reels as public Shorts. Series carry a new `youtubeMadeForKids` field, set through `topics.series.create` and `topics.series.update`, that tells YouTube the audience of every upload.
+
 ## 0.5.1
 
 ### Patch Changes
