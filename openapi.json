@@ -99,6 +99,7 @@
 							"type": "string",
 							"enum": [
 								"instagram",
+								"facebook",
 								"linkedin",
 								"tiktok",
 								"youtube"
@@ -3800,7 +3801,7 @@
 					"series"
 				],
 				"summary": "Create a series",
-				"description": "A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram or TikTok account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs the `tiktok` settings and TikTok's approval of the app. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.",
+				"description": "A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram, Facebook, TikTok, or YouTube account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs the `tiktok` settings and TikTok's approval of the app. YouTube takes reels only, uploaded as public Shorts with the clip's own audio, and `youtubeMadeForKids` sets their audience. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.",
 				"security": [
 					{
 						"bearerAuth": []
@@ -5911,7 +5912,7 @@
 					"studioPosts"
 				],
 				"summary": "Schedule a post",
-				"description": "Puts a draft in the queue at `scheduledFor`, or at the time it already suggests. A `failed` or `missed` post goes back into the queue the same way, with a fresh set of publish attempts. The time must be in the future. A one-off needs an account in `socialAccountIds`; a series post goes where its series says. A post with slides turns `ready` and publishes at its time: a carousel needs at least two, a reel a finished clip, and TikTok takes no stories. A series post with no slides yet turns `planned`, and the series makes its images. Send `{}` to keep the suggested time.",
+				"description": "Puts a draft in the queue at `scheduledFor`, or at the time it already suggests. A `failed` or `missed` post goes back into the queue the same way, with a fresh set of publish attempts. The time must be in the future. A one-off needs an account in `socialAccountIds`; a series post goes where its series says. A post with slides turns `ready` and publishes at its time: a carousel needs at least two, a reel a finished clip, and only Instagram takes stories. A series post with no slides yet turns `planned`, and the series makes its images. Send `{}` to keep the suggested time.",
 				"security": [
 					{
 						"bearerAuth": []
@@ -7151,8 +7152,8 @@
 					},
 					"text": {
 						"type": "string",
-						"maxLength": 300,
-						"description": "Words wrapped in *asterisks* take `accentColor`."
+						"maxLength": 600,
+						"description": "Words wrapped in *asterisks* take `accentColor`. A line break starts a new line."
 					},
 					"slot": {
 						"type": "string",
@@ -7613,8 +7614,8 @@
 								},
 								"value": {
 									"type": "string",
-									"maxLength": 300,
-									"description": "Words wrapped in *asterisks* take the layer's accent colour."
+									"maxLength": 600,
+									"description": "Words wrapped in *asterisks* take the layer's accent colour. A line break starts a new line."
 								}
 							}
 						},
@@ -9141,6 +9142,7 @@
 					"delivery",
 					"crosspostAccountIds",
 					"tiktok",
+					"youtubeMadeForKids",
 					"audioMode",
 					"soundIds",
 					"videoModel",
@@ -9354,6 +9356,10 @@
 							}
 						]
 					},
+					"youtubeMadeForKids": {
+						"type": "boolean",
+						"description": "YouTube's audience setting for every upload."
+					},
 					"audioMode": {
 						"type": "string",
 						"enum": [
@@ -9529,7 +9535,7 @@
 					},
 					"socialAccountId": {
 						"type": "string",
-						"description": "Connected Instagram or TikTok account to publish to. Empty string stops items at ready."
+						"description": "Connected Instagram, Facebook, TikTok, or YouTube account to publish to. Empty string stops items at ready."
 					},
 					"delivery": {
 						"type": "string",
@@ -9537,7 +9543,7 @@
 							"auto",
 							"handoff"
 						],
-						"description": "`auto` posts each slot through the platform's API. `handoff` gives it to the operator instead: a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram. Omitted posts on Instagram and hands off on TikTok."
+						"description": "`auto` posts each slot through the platform's API. `handoff` gives it to the operator instead: a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook. Omitted posts on Instagram and hands off on TikTok."
 					},
 					"crosspostAccountIds": {
 						"type": "array",
@@ -9557,6 +9563,10 @@
 							}
 						],
 						"description": "Settings for posting straight to TikTok. Null sends TikTok drafts, which set all of this in the app."
+					},
+					"youtubeMadeForKids": {
+						"type": "boolean",
+						"description": "YouTube's audience setting, sent with every upload. True marks the videos as made for children, which turns off their comments. A new series is not for children."
 					},
 					"castMemberId": {
 						"type": "string",
@@ -9732,7 +9742,7 @@
 					},
 					"socialAccountId": {
 						"type": "string",
-						"description": "Connected Instagram or TikTok account to publish to. Empty string stops items at ready."
+						"description": "Connected Instagram, Facebook, TikTok, or YouTube account to publish to. Empty string stops items at ready."
 					},
 					"delivery": {
 						"type": "string",
@@ -9740,7 +9750,7 @@
 							"auto",
 							"handoff"
 						],
-						"description": "`auto` posts each slot through the platform's API. `handoff` gives it to the operator instead: a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram. Omitted posts on Instagram and hands off on TikTok."
+						"description": "`auto` posts each slot through the platform's API. `handoff` gives it to the operator instead: a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook. Omitted posts on Instagram and hands off on TikTok."
 					},
 					"crosspostAccountIds": {
 						"type": "array",
@@ -9760,6 +9770,10 @@
 							}
 						],
 						"description": "Settings for posting straight to TikTok. Null sends TikTok drafts, which set all of this in the app."
+					},
+					"youtubeMadeForKids": {
+						"type": "boolean",
+						"description": "YouTube's audience setting, sent with every upload. True marks the videos as made for children, which turns off their comments. A new series is not for children."
 					},
 					"castMemberId": {
 						"type": [
@@ -10311,6 +10325,7 @@
 									"type": "string",
 									"enum": [
 										"instagram",
+										"facebook",
 										"linkedin",
 										"tiktok",
 										"youtube"
@@ -10505,7 +10520,7 @@
 							"type": "string"
 						},
 						"maxItems": 10,
-						"description": "Connected Instagram or TikTok accounts that granted publishing, its own first and the rest copies. Omitted on a series post sends it where the series says."
+						"description": "Connected Instagram, Facebook, TikTok, or YouTube accounts that granted publishing, its own first and the rest copies. Omitted on a series post sends it where the series says."
 					}
 				}
 			},
@@ -10648,6 +10663,7 @@
 						"type": "string",
 						"enum": [
 							"instagram",
+							"facebook",
 							"linkedin",
 							"tiktok",
 							"youtube"
@@ -10728,6 +10744,7 @@
 						"type": "string",
 						"enum": [
 							"instagram",
+							"facebook",
 							"linkedin",
 							"tiktok",
 							"youtube"

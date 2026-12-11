@@ -487,7 +487,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Create a series
-		 * @description A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram or TikTok account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs the `tiktok` settings and TikTok's approval of the app. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.
+		 * @description A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram, Facebook, TikTok, or YouTube account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs the `tiktok` settings and TikTok's approval of the app. YouTube takes reels only, uploaded as public Shorts with the clip's own audio, and `youtubeMadeForKids` sets their audience. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.
 		 */
 		post: operations["create-series"];
 		delete?: never;
@@ -751,7 +751,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Schedule a post
-		 * @description Puts a draft in the queue at `scheduledFor`, or at the time it already suggests. A `failed` or `missed` post goes back into the queue the same way, with a fresh set of publish attempts. The time must be in the future. A one-off needs an account in `socialAccountIds`; a series post goes where its series says. A post with slides turns `ready` and publishes at its time: a carousel needs at least two, a reel a finished clip, and TikTok takes no stories. A series post with no slides yet turns `planned`, and the series makes its images. Send `{}` to keep the suggested time.
+		 * @description Puts a draft in the queue at `scheduledFor`, or at the time it already suggests. A `failed` or `missed` post goes back into the queue the same way, with a fresh set of publish attempts. The time must be in the future. A one-off needs an account in `socialAccountIds`; a series post goes where its series says. A post with slides turns `ready` and publishes at its time: a carousel needs at least two, a reel a finished clip, and only Instagram takes stories. A series post with no slides yet turns `planned`, and the series makes its images. Send `{}` to keep the suggested time.
 		 */
 		post: operations["schedule-studio-post"];
 		delete?: never;
@@ -950,7 +950,7 @@ export interface components {
 			 * @enum {string}
 			 */
 			kind: "text";
-			/** @description Words wrapped in *asterisks* take `accentColor`. */
+			/** @description Words wrapped in *asterisks* take `accentColor`. A line break starts a new line. */
 			text: string;
 			slot?: string;
 			/** @description A font asset. Omitted uses the brand's display font, then Inter. */
@@ -1080,7 +1080,7 @@ export interface components {
 			/** @description A slot left out keeps the template's own text. */
 			text?: {
 				slot: string;
-				/** @description Words wrapped in *asterisks* take the layer's accent colour. */
+				/** @description Words wrapped in *asterisks* take the layer's accent colour. A line break starts a new line. */
 				value: string;
 			}[];
 		};
@@ -1600,6 +1600,8 @@ export interface components {
 			delivery: "auto" | "handoff";
 			crosspostAccountIds: string[];
 			tiktok: components["schemas"]["TiktokSettings"] | null;
+			/** @description YouTube's audience setting for every upload. */
+			youtubeMadeForKids: boolean;
 			/** @enum {string} */
 			audioMode: "off" | "library" | "trending";
 			soundIds: string[];
@@ -1650,10 +1652,10 @@ export interface components {
 			hourUtc: number;
 			/** @description Autopilot: post at `hourUtc` every day instead of the strategist's hours. Omit or false to let the strategist choose. */
 			hourPinned?: boolean;
-			/** @description Connected Instagram or TikTok account to publish to. Empty string stops items at ready. */
+			/** @description Connected Instagram, Facebook, TikTok, or YouTube account to publish to. Empty string stops items at ready. */
 			socialAccountId?: string;
 			/**
-			 * @description `auto` posts each slot through the platform's API. `handoff` gives it to the operator instead: a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram. Omitted posts on Instagram and hands off on TikTok.
+			 * @description `auto` posts each slot through the platform's API. `handoff` gives it to the operator instead: a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook. Omitted posts on Instagram and hands off on TikTok.
 			 * @enum {string}
 			 */
 			delivery?: "auto" | "handoff";
@@ -1661,6 +1663,8 @@ export interface components {
 			crosspostAccountIds?: string[];
 			/** @description Settings for posting straight to TikTok. Null sends TikTok drafts, which set all of this in the app. */
 			tiktok?: components["schemas"]["TiktokSettings"] | null;
+			/** @description YouTube's audience setting, sent with every upload. True marks the videos as made for children, which turns off their comments. A new series is not for children. */
+			youtubeMadeForKids?: boolean;
 			/** @description The person every slot casts. */
 			castMemberId?: string;
 			/** @description Reference images used when no cast member is set. */
@@ -1720,10 +1724,10 @@ export interface components {
 			hourUtc?: number;
 			/** @description Autopilot: post at `hourUtc` every day instead of the strategist's hours. Omit or false to let the strategist choose. */
 			hourPinned?: boolean;
-			/** @description Connected Instagram or TikTok account to publish to. Empty string stops items at ready. */
+			/** @description Connected Instagram, Facebook, TikTok, or YouTube account to publish to. Empty string stops items at ready. */
 			socialAccountId?: string;
 			/**
-			 * @description `auto` posts each slot through the platform's API. `handoff` gives it to the operator instead: a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram. Omitted posts on Instagram and hands off on TikTok.
+			 * @description `auto` posts each slot through the platform's API. `handoff` gives it to the operator instead: a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook. Omitted posts on Instagram and hands off on TikTok.
 			 * @enum {string}
 			 */
 			delivery?: "auto" | "handoff";
@@ -1731,6 +1735,8 @@ export interface components {
 			crosspostAccountIds?: string[];
 			/** @description Settings for posting straight to TikTok. Null sends TikTok drafts, which set all of this in the app. */
 			tiktok?: components["schemas"]["TiktokSettings"] | null;
+			/** @description YouTube's audience setting, sent with every upload. True marks the videos as made for children, which turns off their comments. A new series is not for children. */
+			youtubeMadeForKids?: boolean;
 			/** @description Null clears the cast. */
 			castMemberId?: string | null;
 			/** @description Reference images used when no cast member is set. */
@@ -1915,7 +1921,7 @@ export interface components {
 			accounts: {
 				id: string;
 				/** @enum {string} */
-				platform: "instagram" | "linkedin" | "tiktok" | "youtube";
+				platform: "instagram" | "facebook" | "linkedin" | "tiktok" | "youtube";
 				/** @description Without the leading @. */
 				handle: string;
 			}[];
@@ -1972,7 +1978,7 @@ export interface components {
 			caption?: string;
 			/** @description With or without the leading #. */
 			hashtags?: string[];
-			/** @description Connected Instagram or TikTok accounts that granted publishing, its own first and the rest copies. Omitted on a series post sends it where the series says. */
+			/** @description Connected Instagram, Facebook, TikTok, or YouTube accounts that granted publishing, its own first and the rest copies. Omitted on a series post sends it where the series says. */
 			socialAccountIds?: string[];
 		};
 		/** @description Any subset of a post's editable fields; omitted fields keep their stored value. */
@@ -2021,7 +2027,7 @@ export interface components {
 		Account: {
 			id: string;
 			/** @enum {string} */
-			platform: "instagram" | "linkedin" | "tiktok" | "youtube";
+			platform: "instagram" | "facebook" | "linkedin" | "tiktok" | "youtube";
 			/** @description Without the leading @. */
 			handle: string;
 			displayName: string;
@@ -2050,7 +2056,7 @@ export interface components {
 		Post: {
 			id: string;
 			/** @enum {string} */
-			platform: "instagram" | "linkedin" | "tiktok" | "youtube";
+			platform: "instagram" | "facebook" | "linkedin" | "tiktok" | "youtube";
 			/** @enum {string} */
 			format: "carousel" | "image" | "reel" | "story" | "text" | "video";
 			/** @description Null where the platform has no native title. */
@@ -2247,7 +2253,7 @@ export interface operations {
 				/** @description Only posts published on or before this date (yyyy-mm-dd). */
 				to?: string;
 				/** @description Restrict to one platform. */
-				platform?: "instagram" | "linkedin" | "tiktok" | "youtube";
+				platform?: "instagram" | "facebook" | "linkedin" | "tiktok" | "youtube";
 				/** @description Restrict to one content format. */
 				format?: "carousel" | "image" | "reel" | "story" | "text" | "video";
 				/** @description Restrict to posts carrying this hashtag, without the leading #. */
