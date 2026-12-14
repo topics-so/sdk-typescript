@@ -487,7 +487,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Create a series
-		 * @description A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram, Facebook, TikTok, or YouTube account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs TikTok's approval of the app, and each slot then waits as `awaitingApproval` until someone posts it through `POST /v1/series/{id}/items/{itemId}/tiktok` with its own settings. YouTube takes reels only, uploaded as public Shorts with the clip's own audio, and `youtubeMadeForKids` sets their audience. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.
+		 * @description A `manual` series runs a fixed recipe and requires `theme`, `format` (post, carousel, story, or reel), and `cadenceDays`, which is `null` for a series that plans nothing and posts only what you add. An `autopilot` series requires a `goal` (with optional `guidance`, `formats`, `maxPerWeek`, `postsPerWeek`, `weekdaysUtc`, `hourPinned`, and `creditBudgetMonthly`) and plans its own content from measured results. A reel is a short 9:16 video animated from a generated still; `audioMode` and `soundIds` decide its sound and `videoModel` overrides the brand's default. `socialAccountId` names the connected Instagram, Facebook, TikTok, or YouTube account to publish to; an empty string stops items at ready. `delivery` decides who makes the post: `auto` posts it, `handoff` gives it to the operator (a draft in TikTok's inbox, or a Discord message with the file, caption, and sound for Instagram or Facebook) and the slot waits as `handedOff` until the post appears on the account. TikTok's API attaches no sound and has no stories, so a TikTok series defaults to `handoff`, mixes in uploaded sounds only, and on autopilot plans reels only; `auto` on TikTok needs TikTok's approval of the app, and each slot then waits as `awaitingApproval` until someone posts it through `POST /v1/series/{id}/items/{itemId}/tiktok` with its own settings. YouTube takes reels only, uploaded as public Shorts with the clip's own audio, and `youtubeMadeForKids` sets their audience. `crosspostAccountIds` also sends every slot to other connected accounts. Without `publishWrite` the new series starts paused, since an active series posts on its own.
 		 */
 		post: operations["create-series"];
 		delete?: never;
@@ -623,7 +623,7 @@ export interface paths {
 		head?: never;
 		/**
 		 * Edit a slot
-		 * @description Changes a slot's caption, hashtags, time, format, or its video's sound; fields you omit keep their stored value. Caption and hashtags take on a ready or held slot, since generation writes them. The format changes only while the slot has no images, which are cropped to it, except between `reel` and `story`, which share the 9:16 frame (a reel needs a clip). A moved slot becomes the operator's, so the scheduler never drops it; a not-yet-generated planned slot at the new time is taken over.
+		 * @description Changes a slot's caption, hashtags, time, format, its video's sound, or its slides: a slide's photo (by image asset id) and the words in its text layers; fields you omit keep their stored value. Caption and hashtags take on a ready or held slot, since generation writes them. The format changes only while the slot has no images, which are cropped to it, except between `reel` and `story`, which share the 9:16 frame (a reel needs a clip). A moved slot becomes the operator's, so the scheduler never drops it; a not-yet-generated planned slot at the new time is taken over.
 		 */
 		patch: operations["update-item"];
 		trace?: never;
@@ -1674,8 +1674,8 @@ export interface components {
 			format?: "post" | "carousel" | "story" | "reel";
 			/** @description Autopilot: the formats it may plan. Empty allows every format. */
 			formats?: ("post" | "carousel" | "story" | "reel")[];
-			/** @description Manual mode: days between posts. */
-			cadenceDays?: number;
+			/** @description Manual mode: days between the posts it plans. `null` plans none, for a series whose every post you add yourself. */
+			cadenceDays?: number | null;
 			/** @description Autopilot: what the series should achieve. */
 			goal?: string;
 			/** @description Autopilot: product context the strategist leans on. */
@@ -1746,8 +1746,8 @@ export interface components {
 			format?: "post" | "carousel" | "story" | "reel";
 			/** @description Autopilot: the formats it may plan. Empty allows every format. */
 			formats?: ("post" | "carousel" | "story" | "reel")[];
-			/** @description Manual mode: days between posts. */
-			cadenceDays?: number;
+			/** @description Manual mode: days between the posts it plans. `null` plans none, for a series whose every post you add yourself. */
+			cadenceDays?: number | null;
 			/** @description Autopilot: what the series should achieve. */
 			goal?: string;
 			/** @description Autopilot: product context the strategist leans on. */
@@ -1904,6 +1904,19 @@ export interface components {
 			format?: "post" | "carousel" | "story" | "reel";
 			/** @description A library sound for the slot's finished video. Moving between Instagram tracks is instant; an uploaded track renders the video again, and the slot reads `generating` until it is `ready`. */
 			soundId?: string;
+			/** @description Changes to individual slides, each redrawn before the response. Slides you don't name stay as they are. */
+			slides?: {
+				/** @description The slide's position, 0 for the cover. */
+				index: number;
+				/** @description An image asset to show in place of the slide's photo, cropped to the slide, with its design kept on top. On a panel slide it becomes the background. The photo it replaces stays in the brand's media. */
+				photoAssetId?: string;
+				/** @description New words for the slide's text layers. Layer ids are in the slide's `design.layers`, from the studio post. */
+				text?: {
+					layerId: string;
+					/** @description Words in *asterisks* take the layer's accent colour. */
+					text: string;
+				}[];
+			}[];
 		};
 		TiktokSettings: {
 			/**

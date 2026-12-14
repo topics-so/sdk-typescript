@@ -6,6 +6,11 @@ import { Page, PagePromise, type PageResponse } from "./pagination";
 export interface ClientOptions {
 	/** A brand API key from the Topics.so dashboard. Defaults to `process.env.TOPICS_API_KEY`. */
 	apiKey?: string;
+	/**
+	 * Another brand the key's user is on, to act on instead of the key's own. Calls
+	 * get the scopes their role there allows, and count against that brand's limits.
+	 */
+	organizationId?: string;
 	/** Defaults to `process.env.TOPICS_BASE_URL`, then `https://topics.so/api`. */
 	baseUrl?: string;
 	/** Per-request timeout in milliseconds. Default 90 s, above the API's 60 s long-poll. */
@@ -82,7 +87,7 @@ export class CoreClient {
 		this.#options = options;
 	}
 
-	/** A copy of this client with some options changed, e.g. another brand's `apiKey`. */
+	/** A copy of this client with some options changed, e.g. another brand's `organizationId`. */
 	withOptions(options: ClientOptions): this {
 		const Client = this.constructor as new (options: ClientOptions) => this;
 		return new Client({ ...this.#options, ...options });
@@ -111,6 +116,7 @@ export class CoreClient {
 			"Authorization": `Bearer ${this.apiKey}`,
 			"Accept": "application/json",
 			"User-Agent": `topics-sdk-typescript/${VERSION} ${runtime()}`,
+			...(this.#options.organizationId && { "Topics-Organization": this.#options.organizationId }),
 			...this.#options.defaultHeaders,
 			...options.headers
 		};

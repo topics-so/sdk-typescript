@@ -76,6 +76,15 @@ describe("construction", () => {
 		expect(calls[0].url.origin).toBe("https://example.test");
 		expect(calls[0].headers.get("authorization")).toBe("Bearer tso_other");
 	});
+
+	it("acts on the brand organizationId names, and on the key's own without it", async () => {
+		const { fetch, calls } = fakeFetch(json({ allowance: 1 }), json({ allowance: 1 }));
+		const own = client(fetch);
+		await own.credits.get();
+		await own.withOptions({ organizationId: "org_2" }).credits.get();
+		expect(calls[0].headers.get("topics-organization")).toBeNull();
+		expect(calls[1].headers.get("topics-organization")).toBe("org_2");
+	});
 });
 
 describe("requests", () => {
