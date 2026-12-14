@@ -623,7 +623,7 @@ export interface paths {
 		head?: never;
 		/**
 		 * Edit a slot
-		 * @description Changes a slot's caption, hashtags, time, format, its video's sound, or its slides: a slide's photo (by image asset id) and the words in its text layers; fields you omit keep their stored value. Caption and hashtags take on a ready or held slot, since generation writes them. The format changes only while the slot has no images, which are cropped to it, except between `reel` and `story`, which share the 9:16 frame (a reel needs a clip). A moved slot becomes the operator's, so the scheduler never drops it; a not-yet-generated planned slot at the new time is taken over.
+		 * @description Changes a slot's caption, hashtags, time, format, its video's sound, or its slides: a slide's photo (by image asset id) and the words in its text layers; fields you omit keep their stored value. A draft changes through `PATCH /v1/studio-posts/{id}` instead. Caption and hashtags take on a ready or held slot, since generation writes them. The format changes only while the slot has no images, which are cropped to it, except between `reel` and `story`, which share the 9:16 frame (a reel needs a clip). A moved slot becomes the operator's, so the scheduler never drops it; a not-yet-generated planned slot at the new time is taken over.
 		 */
 		patch: operations["update-item"];
 		trace?: never;
@@ -779,7 +779,7 @@ export interface paths {
 		head?: never;
 		/**
 		 * Update a post
-		 * @description Changes a post's caption, hashtags, accounts, time, series, or a video's sound. Fields you omit keep their stored value. On a draft, `scheduledFor` is a suggestion and `"scheduledFor": null` takes it off. On a scheduled post it moves when the post goes out, to a time in the future, and the post must keep somewhere to go. `"seriesId": null` makes it a one-off. A post that is publishing or live can't change.
+		 * @description Changes a post's caption, hashtags, accounts, time, series, a video's sound, or its slides: a slide's photo (by image asset id) and the words in its text layers. It works on drafts, one-offs, and series posts alike. Fields you omit keep their stored value. On a draft, `scheduledFor` is a suggestion and `"scheduledFor": null` takes it off. On a scheduled post it moves when the post goes out, to a time in the future, and the post must keep somewhere to go. `"seriesId": null` makes it a one-off. A post that is publishing or live can't change.
 		 */
 		patch: operations["update-studio-post"];
 		trace?: never;
@@ -1905,17 +1905,19 @@ export interface components {
 			/** @description A library sound for the slot's finished video. Moving between Instagram tracks is instant; an uploaded track renders the video again, and the slot reads `generating` until it is `ready`. */
 			soundId?: string;
 			/** @description Changes to individual slides, each redrawn before the response. Slides you don't name stay as they are. */
-			slides?: {
-				/** @description The slide's position, 0 for the cover. */
-				index: number;
-				/** @description An image asset to show in place of the slide's photo, cropped to the slide, with its design kept on top. On a panel slide it becomes the background. The photo it replaces stays in the brand's media. */
-				photoAssetId?: string;
-				/** @description New words for the slide's text layers. Layer ids are in the slide's `design.layers`, from the studio post. */
-				text?: {
-					layerId: string;
-					/** @description Words in *asterisks* take the layer's accent colour. */
-					text: string;
-				}[];
+			slides?: components["schemas"]["SlideEdit"][];
+		};
+		/** @description One slide's changes. */
+		SlideEdit: {
+			/** @description The slide's position, 0 for the cover. */
+			index: number;
+			/** @description An image asset to show in place of the slide's photo, cropped to the slide, with its design kept on top. On a panel slide it becomes the background. The photo it replaces stays in the brand's media. */
+			photoAssetId?: string;
+			/** @description New words for the slide's text layers. Layer ids are in the slide's `design.layers`, from the studio post. */
+			text?: {
+				layerId: string;
+				/** @description Words in *asterisks* take the layer's accent colour. */
+				text: string;
 			}[];
 		};
 		TiktokSettings: {
@@ -2138,6 +2140,8 @@ export interface components {
 			seriesId?: string | null;
 			/** @description A library sound for a reel or video story. */
 			soundId?: string;
+			/** @description Changes to individual slides, each redrawn before the response. Slides you don't name stay as they are. */
+			slides?: components["schemas"]["SlideEdit"][];
 		};
 		StudioPostScheduleInput: {
 			/**

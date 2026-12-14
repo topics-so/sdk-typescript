@@ -63,6 +63,7 @@ export type SeriesList = components["schemas"]["SeriesList"];
 export type SeriesPatchInput = components["schemas"]["SeriesPatchInput"];
 export type SeriesReview = components["schemas"]["SeriesReview"];
 export type ShapeLayer = components["schemas"]["ShapeLayer"];
+export type SlideEdit = components["schemas"]["SlideEdit"];
 export type SlideInput = components["schemas"]["SlideInput"];
 export type Sound = components["schemas"]["Sound"];
 export type SoundInput = components["schemas"]["SoundInput"];

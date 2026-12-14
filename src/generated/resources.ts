@@ -95,7 +95,7 @@ export class SeriesItemsResource extends APIResource {
 	/**
 	 * Edit a slot.
 	 *
-	 * Changes a slot's caption, hashtags, time, format, its video's sound, or its slides: a slide's photo (by image asset id) and the words in its text layers; fields you omit keep their stored value. Caption and hashtags take on a ready or held slot, since generation writes them. The format changes only while the slot has no images, which are cropped to it, except between `reel` and `story`, which share the 9:16 frame (a reel needs a clip). A moved slot becomes the operator's, so the scheduler never drops it; a not-yet-generated planned slot at the new time is taken over.
+	 * Changes a slot's caption, hashtags, time, format, its video's sound, or its slides: a slide's photo (by image asset id) and the words in its text layers; fields you omit keep their stored value. A draft changes through `PATCH /v1/studio-posts/{id}` instead. Caption and hashtags take on a ready or held slot, since generation writes them. The format changes only while the slot has no images, which are cropped to it, except between `reel` and `story`, which share the 9:16 frame (a reel needs a clip). A moved slot becomes the operator's, so the scheduler never drops it; a not-yet-generated planned slot at the new time is taken over.
 	 */
 	update(seriesId: string, itemId: string, body: SeriesItemPatchInput, options?: RequestOptions): APIPromise<SeriesItem> {
 		return this._client.request<SeriesItem>("patch", `/v1/series/${encodeURIComponent(seriesId)}/items/${encodeURIComponent(itemId)}`, {
@@ -664,7 +664,7 @@ export class StudioPostsResource extends APIResource {
 	/**
 	 * Update a post.
 	 *
-	 * Changes a post's caption, hashtags, accounts, time, series, or a video's sound. Fields you omit keep their stored value. On a draft, `scheduledFor` is a suggestion and `"scheduledFor": null` takes it off. On a scheduled post it moves when the post goes out, to a time in the future, and the post must keep somewhere to go. `"seriesId": null` makes it a one-off. A post that is publishing or live can't change.
+	 * Changes a post's caption, hashtags, accounts, time, series, a video's sound, or its slides: a slide's photo (by image asset id) and the words in its text layers. It works on drafts, one-offs, and series posts alike. Fields you omit keep their stored value. On a draft, `scheduledFor` is a suggestion and `"scheduledFor": null` takes it off. On a scheduled post it moves when the post goes out, to a time in the future, and the post must keep somewhere to go. `"seriesId": null` makes it a one-off. A post that is publishing or live can't change.
 	 */
 	update(id: string, body: StudioPostPatchInput, options?: RequestOptions): APIPromise<StudioPost> {
 		return this._client.request<StudioPost>("patch", `/v1/studio-posts/${encodeURIComponent(id)}`, { body, options });
