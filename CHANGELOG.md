@@ -1,5 +1,13 @@
 # @topics-so/sdk
 
+## 0.7.0
+
+### Minor Changes
+
+- 98f9695: `new Topics({ organizationId })` acts on another brand the key's user is on, with the scopes their role there allows. Use `topics.withOptions({ organizationId })` to switch brands from one client.
+
+  `topics.series.items.update(seriesId, itemId, { slides })` changes a slide's photo (`photoAssetId`) and the words in its text layers (`text`), redrawing each slide before it returns. A manual series' `cadenceDays` takes `null` to plan no posts of its own.
+
 ## 0.6.0
 
 ### Minor Changes
