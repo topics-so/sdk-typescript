@@ -1,5 +1,11 @@
 # @topics-so/sdk
 
+## 0.8.0
+
+### Minor Changes
+
+- 0a3133a: `topics.studioPosts.update(id, { slides })` swaps a slide's photo for an image asset and rewrites its text layers on any post, drafts and one-offs included, the same way `topics.series.items.update` does for a series slot.
+
 ## 0.7.0
 
 ### Minor Changes
