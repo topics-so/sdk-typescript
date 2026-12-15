@@ -10590,6 +10590,14 @@
 								}
 							}
 						}
+					},
+					"crop": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/Crop"
+							}
+						],
+						"description": "Where the slide's photo is cropped to the slide, as the slide's `crop` reads. With `photoAssetId` it crops the new photo. A panel or video slide has no photo to crop."
 					}
 				}
 			},

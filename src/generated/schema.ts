@@ -1933,6 +1933,8 @@ export interface components {
 				/** @description Words in *asterisks* take the layer's accent colour. */
 				text: string;
 			}[];
+			/** @description Where the slide's photo is cropped to the slide, as the slide's `crop` reads. With `photoAssetId` it crops the new photo. A panel or video slide has no photo to crop. */
+			crop?: components["schemas"]["Crop"];
 		};
 		TiktokSettings: {
 			/**
