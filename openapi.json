@@ -7471,6 +7471,34 @@
 			}
 		},
 		"schemas": {
+			"Crop": {
+				"type": "object",
+				"properties": {
+					"x": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 1,
+						"description": "The crop's centre, as a fraction of the original's width."
+					},
+					"y": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 1,
+						"description": "The crop's centre, as a fraction of the original's height."
+					},
+					"zoom": {
+						"type": "number",
+						"minimum": 1,
+						"maximum": 4,
+						"description": "1 fills the frame with as much of the photo as fits; 2 shows half as much."
+					}
+				},
+				"required": [
+					"x",
+					"y",
+					"zoom"
+				]
+			},
 			"TextLayer": {
 				"type": "object",
 				"properties": {
@@ -9121,6 +9149,8 @@
 					"design",
 					"url",
 					"rawUrl",
+					"assetId",
+					"crop",
 					"videoUrl",
 					"durationSeconds",
 					"motionPrompt",
@@ -9198,7 +9228,7 @@
 							"null"
 						],
 						"format": "uri",
-						"description": "Final (overlaid) image, or a video's cover; null until complete."
+						"description": "The finished image, or a video's cover; null until complete. A still is drawn when first asked for and cached; its URL changes with every edit, so read it again after one. Add `?w=240`, `?w=480` or `?w=1080` to a still's URL for a smaller copy."
 					},
 					"rawUrl": {
 						"type": [
@@ -9206,7 +9236,25 @@
 							"null"
 						],
 						"format": "uri",
-						"description": "Un-overlaid image; enables free overlay re-renders."
+						"description": "The still cropped to its frame without its design, or a clip's poster."
+					},
+					"assetId": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "The library photo a still is drawn from; null for a generated image or a panel."
+					},
+					"crop": {
+						"oneOf": [
+							{
+								"$ref": "#/components/schemas/Crop"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Where the original is cropped to the frame; null takes the centre."
 					},
 					"videoUrl": {
 						"type": [

@@ -29,6 +29,7 @@ export type Creation = components["schemas"]["Creation"];
 export type CreationInput = components["schemas"]["CreationInput"];
 export type CreationList = components["schemas"]["CreationList"];
 export type Credits = components["schemas"]["Credits"];
+export type Crop = components["schemas"]["Crop"];
 export type Design = components["schemas"]["Design"];
 export type DesignTemplate = components["schemas"]["DesignTemplate"];
 export type DesignTemplateInput = components["schemas"]["DesignTemplateInput"];

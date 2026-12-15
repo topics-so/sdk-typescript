@@ -976,6 +976,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
 	schemas: {
+		Crop: {
+			/** @description The crop's centre, as a fraction of the original's width. */
+			x: number;
+			/** @description The crop's centre, as a fraction of the original's height. */
+			y: number;
+			/** @description 1 fills the frame with as much of the photo as fits; 2 shows half as much. */
+			zoom: number;
+		};
 		TextLayer: {
 			id: string;
 			/** @description Left edge, as a fraction of the canvas width. */
@@ -1522,14 +1530,18 @@ export interface components {
 			design: components["schemas"]["Design"] | null;
 			/**
 			 * Format: uri
-			 * @description Final (overlaid) image, or a video's cover; null until complete.
+			 * @description The finished image, or a video's cover; null until complete. A still is drawn when first asked for and cached; its URL changes with every edit, so read it again after one. Add `?w=240`, `?w=480` or `?w=1080` to a still's URL for a smaller copy.
 			 */
 			url: string | null;
 			/**
 			 * Format: uri
-			 * @description Un-overlaid image; enables free overlay re-renders.
+			 * @description The still cropped to its frame without its design, or a clip's poster.
 			 */
 			rawUrl: string | null;
+			/** @description The library photo a still is drawn from; null for a generated image or a panel. */
+			assetId: string | null;
+			/** @description Where the original is cropped to the frame; null takes the centre. */
+			crop: components["schemas"]["Crop"] | null;
 			/**
 			 * Format: uri
 			 * @description The rendered reel, for a video; null until the clip lands.
