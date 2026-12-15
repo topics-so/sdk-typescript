@@ -8777,6 +8777,7 @@
 					"name",
 					"contentType",
 					"url",
+					"description",
 					"width",
 					"height",
 					"durationSeconds",
@@ -8809,6 +8810,13 @@
 						"type": "string",
 						"format": "uri",
 						"description": "Permanent CDN URL."
+					},
+					"description": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "The scene a photo shows, read once after upload and reused as the prompt of every slide drawn from it. Null until it has been read, and for other kinds."
 					},
 					"width": {
 						"type": [

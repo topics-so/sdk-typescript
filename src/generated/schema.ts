@@ -1400,6 +1400,8 @@ export interface components {
 			 * @description Permanent CDN URL.
 			 */
 			url: string;
+			/** @description The scene a photo shows, read once after upload and reused as the prompt of every slide drawn from it. Null until it has been read, and for other kinds. */
+			description: string | null;
 			width: number | null;
 			height: number | null;
 			/** @description Length of an audio or video asset; null for images. */
