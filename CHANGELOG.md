@@ -1,5 +1,12 @@
 # @topics-so/sdk
 
+## 0.10.0
+
+### Minor Changes
+
+- 7273f76: `Asset` gains `description`: the scene a photo shows, read once after upload and reused by every slide drawn from it.
+- f26fa48: `slides[].crop` on `topics.studioPosts.update` and `topics.series.items.update` moves a slide's photo inside the frame, or crops a new one given with `photoAssetId`.
+
 ## 0.9.0
 
 ### Minor Changes
