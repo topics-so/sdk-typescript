@@ -1,5 +1,11 @@
 # @topics-so/sdk
 
+## 0.9.0
+
+### Minor Changes
+
+- 6adc832: A creation now returns `assetId`, the library photo a still is drawn from, and `crop`, where that photo is cropped to the frame. A still's `url` changes with every edit, and takes `?w=240`, `?w=480` or `?w=1080` for a smaller copy.
+
 ## 0.8.0
 
 ### Minor Changes
